@@ -1,0 +1,3 @@
+shortage,scenarios,approved_%,fallback_%,avg_attempts,invalid_plans,avg_cost_ratio,worst_cost_ratio,replan_valid_%,avg_replan_changes,avg_seconds
+False,9,100.0,0.0,1.33,0,1.007,1.041,100.0,1.44,28.3
+True,9,100.0,0.0,1.0,0,1.0,1.0,100.0,2.56,1025.6

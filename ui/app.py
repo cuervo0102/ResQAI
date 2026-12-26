@@ -116,7 +116,7 @@ with right:
                     old = out["assignments"]
                     S.closed = S.closed + [road]
                     with st.spinner("Replanning..."):
-                        new = run(S.incidents, S.closed, S.amb, use_llm_r)
+                        new = run(S.incidents, S.closed, S.amb, use_llm_r, previous=old)
                     S.diff = diff_plans(old, new["assignments"])
                     S.result, S.incidents = new, new["incidents"]
                     S.history += [f"--- EVENT {S.n_events}: road closed on the route of {iid} ---"] + new["log"]
@@ -126,7 +126,7 @@ with right:
                 old = out["assignments"]
                 S.amb = set_unavailable(S.amb, p["ambulance_id"])
                 with st.spinner("Replanning..."):
-                    new = run(S.incidents, S.closed, S.amb, use_llm_r)
+                    new = run(S.incidents, S.closed, S.amb, use_llm_r, previous=old)
                 S.diff = diff_plans(old, new["assignments"])
                 S.result, S.incidents = new, new["incidents"]
                 S.history += [f"--- EVENT {S.n_events}: {p['ambulance_id']} out of service ---"] + new["log"]
@@ -150,7 +150,7 @@ with right:
                 old = out["assignments"]
                 S.closed, S.amb, S.incidents = res["closed"], res["ambulances"], res["incidents"]
                 with st.spinner("Replanning..."):
-                    new = run(S.incidents, S.closed, S.amb, use_llm_r)
+                    new = run(S.incidents, S.closed, S.amb, use_llm_r, previous=old)
                 S.diff = diff_plans(old, new["assignments"])
                 S.result, S.incidents = new, new["incidents"]
                 S.n_events += 1

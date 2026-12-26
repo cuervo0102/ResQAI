@@ -3,7 +3,7 @@ from langgraph.graph import StateGraph, START, END
 from graph.state import DisasterState
 from simulation.baseline import baseline_dispatch, plan_metrics
 from simulation.routing import nearest_ambulances
-from simulation.validation import validate_plan
+from simulation.validation import validate_plan, coverage_info
 from agents.assessment_agent import assess_incidents
 from agents.dispatch_agent import llm_dispatch
 from agents.critic_agent import critique
@@ -53,7 +53,7 @@ def build_graph(G, ambulances, use_llm=True, max_retries=MAX_RETRIES):
 
     def validate(state):
         errs = validate_plan(state["assignments"], ambulances, state["incidents"],
-                             state["closed_roads"], unreachable_ids=state["unreachable_ids"])
+                             state["closed_roads"], unreachable_ids=state["unreachable_ids"], coverage=coverage_info(G, ambulances, state["incidents"], state["closed_roads"]))
         return {"validation_errors": errs,
                 "log": [f"[Validator] {len(errs)} error(s): {errs}" if errs
                         else "[Validator] 0 errors"]}

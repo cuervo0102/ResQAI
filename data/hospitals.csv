@@ -1,0 +1,15 @@
+﻿hospital_id,name,lat,lon,type,ambulances,beds_free,trauma_capable
+H1,Hôpital Riad Al Mokha,31.62283,-7.98802,regional,4,117,True
+H2,Hôpital Charifa,31.60674,-7.96606,regional,3,122,True
+H3,Hôpital Ibn Zohr,31.61809,-7.99541,large_public,5,186,True
+H4,Centre Hospitalier Universitaire Mohammed VI,31.66356,-7.99585,large_public,6,136,True
+H5,Hôpital Ibn Tofaïl,31.64158,-8.01546,large_public,6,229,False
+H6,Polyclinique du Sud,31.63785,-8.01471,private,2,57,False
+H7,Polyclinique les Narcisses,31.64025,-8.01973,private,3,60,False
+H8,Clinique Nakhil,31.64107,-8.0122,private,2,52,False
+H9,Clinique Internationale de Marrakech,31.61278,-7.99676,private,3,40,False
+H10,Clinique Le Marrakech,31.65392,-8.05051,private,3,85,False
+H11,Clinique Toubkal,31.64968,-8.05437,private,2,76,False
+H12,Hôpital Militaire Avicenne,31.63478,-8.02148,large_public,5,203,True
+H13,Hôpital El Antaki,31.63666,-7.98475,regional,3,92,True
+H14,Clinique Lemsalah,31.61206,-7.96976,private,2,79,False

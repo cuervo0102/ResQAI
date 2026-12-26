@@ -1,15 +1,31 @@
 import numpy as np
 from scipy.optimize import linear_sum_assignment
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import maximum_bipartite_matching
 from simulation.routing import route
 
-BIG = 1e6      
-STICKY = 1.0   
+BIG = 1e6      # cost used when an incident is unreachable from an ambulance
+STICKY = 1.0   # minutes of bonus for keeping the ambulance already assigned to an incident
 
 
 def _ranked(incidents):
     if incidents and all("priority" in i for i in incidents):
         return sorted(incidents, key=lambda i: i["priority"])
     return sorted(incidents, key=lambda i: -i["raw_damage"])
+
+
+def _match_size(reach, n_free, cols):
+    """Largest number of the given incidents (columns) that can get different ambulances."""
+    r, c = [], []
+    for k, j in enumerate(cols):
+        for i in range(n_free):
+            if reach[(i, j)]:
+                r.append(i)
+                c.append(k)
+    if not r:
+        return 0
+    m = csr_matrix((np.ones(len(r)), (r, c)), shape=(n_free, len(cols)))
+    return int((maximum_bipartite_matching(m, perm_type="column") >= 0).sum())
 
 
 def baseline_dispatch(G, ambulances, incidents, closed_roads=(), previous=None):
@@ -32,9 +48,14 @@ def baseline_dispatch(G, ambulances, incidents, closed_roads=(), previous=None):
             cache[key] = route(G, a_node, i_node, closed_roads)
         return cache[key]
 
-    reachable = [i for i in _ranked(incidents)
-                 if any(r_of(n, i["node"]) for n in free["node"].unique())]
-    chosen = reachable[:len(free)]
+    ranked = _ranked(incidents)
+    reach = {(i, j): r_of(a.node, inc["node"]) is not None
+             for j, inc in enumerate(ranked) for i, a in enumerate(free.itertuples())}
+    selected = []                      # most urgent first, but only incidents that keep the set matchable
+    for j in range(len(ranked)):
+        if _match_size(reach, len(free), selected + [j]) == len(selected) + 1:
+            selected.append(j)
+    chosen = [ranked[j] for j in selected]
     if not chosen:
         return []
 
