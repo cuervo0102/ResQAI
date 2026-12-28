@@ -10,6 +10,15 @@ Hungarian-algorithm solver is the reference and the fallback. New events (closed
 service, free-text field reports in English, French or Arabic) trigger a replan that keeps the assignments
 that are still valid. Principle: the LLM proposes and explains, plain code guarantees the rules.
 
+## Two scenarios (choose at the top of the app)
+- **Scenario 1, single earthquake:** the workflow described above.
+- **Scenario 2, multiple earthquakes:** a second earthquake starts while the waves of the first are still arriving.
+  Eight fictional stations record both mixed together. `multiquake/detection.py` finds the arrivals, works out which
+  wave belongs to which earthquake and locates each one from its own waves. Each earthquake then has its own
+  incidents, plan, status and log. They share only what is physically shared: an ambulance sent to one is not
+  offered to the other, and a closed road is closed for both. If the waves are too close to separate (a much weaker
+  earthquake less than about 4 seconds after a strong one), the app says so instead of guessing.
+
 ## Setup
     python -m venv venv
     venv\Scripts\Activate.ps1
@@ -17,9 +26,9 @@ that are still valid. Principle: the LLM proposes and explains, plain code guara
     copy .env.example .env                (set LLM_MODEL and your API key)
 
 ## Run
-    python -m pytest -q                   37 tests, no API key needed
+    python -m pytest -q                   54 tests, no API key needed
     streamlit run ui/app.py               the app (untick "Use LLM agents" to run offline)
     python -m scripts.evaluate --llm      evaluation -> results/summary.csv
 
 ## Layout
-data/ simulation/ agents/ graph/ ui/ scripts/ tests/ results/
+data/ simulation/ multiquake/ agents/ graph/ ui/ scripts/ tests/ results/

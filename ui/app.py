@@ -15,6 +15,7 @@ from simulation.events import close_road_on_route, set_unavailable, diff_plans
 from simulation.resolve import edge_name_index
 from agents.intake_agent import parse_reports, apply_events
 from graph.workflow import run_pipeline
+from ui.map_lines import add_closed_roads, add_routes, full_route
 
 st.set_page_config(page_title="ResQAI", layout="wide")
 st.title("ResQAI: Disaster Response Simulator")
@@ -38,6 +39,13 @@ def get_idx():
     return edge_name_index(G)
 
 
+SCENARIOS = ["Scenario 1: Single earthquake", "Scenario 2: Multiple earthquakes"]
+if st.radio("Scenario", SCENARIOS, horizontal=True, key="scenario") == SCENARIOS[1]:
+    from ui.scenario_multi import render       # separate screen, state and processing
+    render(G, hospitals, base_ambulances)
+    st.stop()
+
+# ================================================= Scenario 1: everything below handles one earthquake
 S = st.session_state
 for key, default in [("epicenter", None), ("event", None), ("incidents", None), ("closed", []),
                      ("amb", None), ("result", None), ("diff", []), ("history", []),
@@ -192,13 +200,16 @@ with left:
         folium.Circle(ev["epicenter"], radius=ev["radius_km"] * 1000, color="red",
                       fill=True, fill_opacity=0.08).add_to(m)
 
-        stretches = {}
-        for c in S.closed:
-            stretches.setdefault(c.get("group"), []).extend(c["coords"])
-        for grp, pts in stretches.items():
-            is_new = str(grp).startswith(("event", "report"))
-            folium.PolyLine(pts, color="#8b0000" if is_new else "red", weight=7 if is_new else 5,
-                            tooltip="New closure" if is_new else "Closed road").add_to(m)
+        add_closed_roads(m, S.closed)
+
+        if S.result:
+            inc_at = {i["id"]: (i["lat"], i["lon"]) for i in S.incidents}
+            hosp_at = {h.name: (h.lat, h.lon) for h in hospitals.itertuples(index=False)}
+            add_routes(m, [{
+                "points": full_route(p["route"]["coords"], hosp_at.get(p["from"]), inc_at[p["incident_id"]]),
+                "color": PALETTE[k % len(PALETTE)],
+                "tooltip": f"{p['incident_id']} <- {p['ambulance_id']} ({p['minutes']} min)",
+            } for k, p in enumerate(S.result["assignments"])])
 
         covered = {p["incident_id"] for p in (S.result["assignments"] if S.result else [])}
         for i in S.incidents:
@@ -208,19 +219,6 @@ with left:
             folium.CircleMarker([i["lat"], i["lon"]], radius=8, color=col, fill=True, fill_opacity=0.9,
                                 tooltip=f"{i['id']}: {i['report']} ({i['people_affected']} people){sev}{tag}"
                                 ).add_to(m)
-
-        if S.result:
-            for k, p in enumerate(S.result["assignments"]):
-                color = PALETTE[k % len(PALETTE)]
-                folium.PolyLine(p["route"]["coords"], color=color, weight=4,
-                                tooltip=f"{p['incident_id']} <- {p['ambulance_id']} ({p['minutes']} min)").add_to(m)
-                h = hospitals[hospitals["name"] == p["from"]]
-                if len(h):
-                    folium.PolyLine([(h.iloc[0].lat, h.iloc[0].lon), p["route"]["coords"][0]],
-                                    color=color, weight=3, dash_array="6").add_to(m)
-                inc = next(i for i in S.incidents if i["id"] == p["incident_id"])
-                folium.PolyLine([p["route"]["coords"][-1], (inc["lat"], inc["lon"])],
-                                color=color, weight=3, dash_array="6").add_to(m)
 
     out_map = st_folium(m, height=700, width=None, returned_objects=["last_clicked"])
     if out_map and out_map.get("last_clicked"):
