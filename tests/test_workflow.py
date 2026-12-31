@@ -50,7 +50,7 @@ def _fake_critique(plan, errors, escalations, metrics, baseline, use_llm=True):
     return {"summary": "fake critic", "issues": list(errors), "suggestions": ["fix it"]}
 
 
-def _run_with_fake_dispatch(fake_dispatch):
+def _run_with_fake_dispatch(fake_dispatch, closed=()):
     import graph.workflow as wf
     from graph.workflow import run_pipeline
     from agents.assessment_agent import rule_based_assessment, _merge
@@ -59,7 +59,7 @@ def _run_with_fake_dispatch(fake_dispatch):
     old_d, old_c = wf.llm_dispatch, wf.critique
     wf.llm_dispatch, wf.critique = fake_dispatch, _fake_critique
     try:
-        return run_pipeline(make_graph(), make_ambulances(), inc, [], use_llm=True)
+        return run_pipeline(make_graph(), make_ambulances(), inc, list(closed), use_llm=True)
     finally:
         wf.llm_dispatch, wf.critique = old_d, old_c
 
@@ -144,3 +144,17 @@ def test_pipeline_is_approved_when_some_ambulances_are_cut_off():
     out = _run(make_incidents(), closed, make_ambulances())
     assert out["approved"] is True
     assert len(out["assignments"]) == 2
+
+
+def test_fallback_is_approved_when_some_ambulances_are_cut_off():
+    def always_empty(G_, amb_, incidents, closed, feedback="", unreachable_ids=(), **kw):
+        return [], "fake empty agent"
+
+    G = make_graph()
+    closed = [road(G, nid(0, 3), nid(0, 4)), road(G, nid(1, 4), nid(0, 4)),
+              road(G, nid(3, 4), nid(4, 4)), road(G, nid(4, 3), nid(4, 4))]
+    out = _run_with_fake_dispatch(always_empty, closed)
+    assert out["used_fallback"] is True
+    assert len(out["assignments"]) == 2                        # the most that can be covered here
+    assert out["validation_errors"] == []
+    assert out["approved"] is True

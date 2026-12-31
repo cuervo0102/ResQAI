@@ -104,7 +104,8 @@ def build_graph(G, ambulances, use_llm=True, max_retries=MAX_RETRIES):
         plan = baseline_dispatch(G, ambulances, state["incidents"], state["closed_roads"],
                                  previous=state.get("previous_assignments"))
         errs = validate_plan(plan, ambulances, state["incidents"], state["closed_roads"],
-                             unreachable_ids=state["unreachable_ids"])
+                             unreachable_ids=state["unreachable_ids"],
+                             coverage=coverage_info(G, ambulances, state["incidents"], state["closed_roads"]))
         return {"assignments": plan, "validation_errors": errs, "approved": not errs,
                 "used_fallback": True, "metrics": plan_metrics(plan, state["incidents"]),
                 "log": [f"[Fallback] LLM plan still invalid after {max_retries} attempts; "

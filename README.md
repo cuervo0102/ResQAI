@@ -26,7 +26,7 @@ that are still valid. Principle: the LLM proposes and explains, plain code guara
     copy .env.example .env                (set LLM_MODEL and your API key)
 
 ## Run
-    python -m pytest -q                   54 tests, no API key needed
+    python -m pytest -q                   55 tests, no API key needed
     streamlit run ui/app.py               the app (untick "Use LLM agents" to run offline)
     python -m scripts.evaluate --llm      evaluation -> results/summary.csv
 
