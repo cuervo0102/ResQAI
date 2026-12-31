@@ -76,9 +76,9 @@ def rule_based_parse(text, G, hospitals, ambulances, idx=None):
 
 
 def _llm_parse(text):
-    from llm import get_llm
+    from llm import get_structured_llm
     from simulation.schemas import ParsedReport
-    res = get_llm().with_structured_output(ParsedReport).invoke(PROMPT.format(reports=text))
+    res = get_structured_llm(ParsedReport).invoke(PROMPT.format(reports=text))
     return [e.model_dump() for e in res.events]
 
 
