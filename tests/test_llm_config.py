@@ -10,7 +10,7 @@ class Recorder:
         return schema, kw
 
 
-@pytest.mark.parametrize("provider, options", [("gemini", {}), ("groq", {"method": "json_schema"})])
+@pytest.mark.parametrize("provider, options", [("gemini", {}), ("groq", {"method": "json_schema", "strict": True})])
 def test_structured_answers_use_json_mode_only_on_groq(monkeypatch, provider, options):
     monkeypatch.setenv("LLM_PROVIDER", provider)
     monkeypatch.setattr(llm, "get_llm", Recorder)

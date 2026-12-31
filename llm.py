@@ -14,7 +14,7 @@ def _provider():
 def get_structured_llm(schema):
     """LLM whose answer must follow a Pydantic schema."""
     if _provider() == "groq":       # its models often skip the forced tool call used by default
-        return get_llm().with_structured_output(schema, method="json_schema")
+        return get_llm().with_structured_output(schema, method="json_schema", strict=True)
     return get_llm().with_structured_output(schema)
 
 
