@@ -7,7 +7,9 @@ from html import escape
 
 import streamlit as st
 
+from agents.explain_agent import LANGUAGES, explain, overview_facts
 from graph.workflow import MAX_RETRIES
+from ui.state import ai_setup, attempt
 from ui.theme import ROUTES
 
 
@@ -263,11 +265,73 @@ def intake_result(intake):
         hint("The damage score of a new incident is estimated from the number of people; the report does not state it. "
              "When no number is given, ResQAI assumes 3 people.")
     if intake["events"]:
-        with st.expander("What was read in the text"):
-            html('<div class="evs">' + "".join(
-                f'<div><b>{EVENT.get(e["type"], escape(e["type"]))}</b>, {escape(e["confidence"])} confidence'
-                f'<p dir="auto">{escape(", ".join(x for x in (e["ambulance_id"], e["location_hint"] or e["hospital_name"]) if x))}</p>'
-                f'<p dir="auto">{escape(e["description"])}</p></div>' for e in intake["events"]) + "</div>")
+        hint("What was understood, sentence by sentence, is shown under the incidents.")
+
+
+SPOKEN = {"en": "English", "fr": "French", "ar": "Arabic", "darija": "Darija"}
+OUTCOME = {"applied": ("st-ok", "Applied"), "human": ("st-warn", "Needs a human"), "none": ("dim", "Nothing to do")}
+
+
+def reading(intake):
+    """Each event next to the words it came from, and what the code did with it."""
+    ai = intake["source"] == "llm"
+    title("What the AI understood" if ai else "What the keyword rules understood",
+          "The AI reads, code checks every street, hospital and ambulance against the map" if ai else "")
+    rows = []
+    for e, quote, done in zip(intake["events"], intake["quotes"], intake["outcomes"]):
+        cls, label = OUTCOME[done["status"]]
+        words = (f'<q dir="auto">{escape(quote)}</q>' if quote else '<span class="dim">No exact quote given</span>')
+        detail = done["text"][:1].upper() + done["text"][1:]
+        rows.append(f'<tr><td class="said">{words}</td><td>{escape(SPOKEN.get(e["language"].lower(), "–"))}</td>'
+                    f'<td><b>{EVENT.get(e["type"], escape(e["type"]))}</b><p dir="auto">{escape(e["description"]) if ai else ""}</p></td>'
+                    f'<td><span class="{cls}">{label}</span><p dir="auto">{escape(detail)}</p></td></tr>')
+    if rows:
+        _table([("In the report", ""), ("Language", ""), ("Understood as", ""), ("Result", "")], rows)
+    if intake.get("rules") is not None:
+        a, r = len(intake["applied"]), intake["rules"]
+        note("info", f"With the AI: {a} change{'' if a == 1 else 's'} applied. Keyword rules on the same text: {len(r)}.",
+             "" if r else "Without the AI, nothing in this text would have reached the plan.",
+             items=[x[:1].upper() + x[1:] for x in r])
+
+
+# ------------------------------------------------------------------------------------------- why this ambulance
+LANGUAGE_NAMES = {"en": "English", "fr": "Français", "ar": "العربية", "darija": "الدارجة"}
+
+
+def reasons(out, key, selected=None):
+    """Why each ambulance was sent. English is computed by code; the AI explains it in the other languages."""
+    title("Why each ambulance was sent", "Computed from travel times, priorities and closed roads")
+    lang = st.segmented_control("Language of the explanation", list(LANGUAGES), key=key, required=True,
+                                format_func=LANGUAGE_NAMES.get, label_visibility="collapsed")
+    told = out.setdefault("explained", {}).get(lang)            # kept with the plan: a new plan has none
+    if lang != "en" and not told:
+        ready = ai_setup()[0]
+        if not ready:
+            hint("No AI model is set up in .env, so only the English facts are available.")
+        if st.button(f"Explain in {LANGUAGE_NAMES[lang]}", key=f"{key}_go", disabled=not ready,
+                     help="One AI call for the whole plan"):
+            with st.spinner("The AI is writing the explanation...", show_time=True):
+                got, error = attempt(lambda: explain(out, lang))
+            if got:
+                out["explained"][lang] = got
+                st.rerun()
+            note("warn", "The AI could not explain the plan, here are the computed facts", error)
+    written = told["items"] if told else {}
+    overview = (told or {}).get("overview") or overview_facts(out)
+    incidents = {i["id"]: i for i in out["incidents"]}
+    rows = []
+    for r in out["reasons"]:
+        iid, facts = r["incident_id"], " ".join(r["facts"])
+        sev = severity(incidents[iid])
+        text = (f'<p dir="auto">{escape(written[iid])}</p><p class="src">{escape(facts)}</p>' if iid in written
+                else f"<p>{escape(facts)}</p>")
+        rows.append(f'<div class="{"sel" if iid == selected else ""}"><div><b>{escape(iid)}</b>'
+                    f'<span class="sev {sev}">{sev.capitalize()}</span></div><div>{text}</div></div>')
+    html(f'<div class="hint" dir="auto">{escape(overview)}</div><div class="why">{"".join(rows)}</div>')
+    if told:
+        hint("Written by the AI from the facts in grey. Code checked every number and id, but not the wording.")
+        if told["rejected"]:
+            hint("Shown in English because the AI text did not match the facts: " + ", ".join(told["rejected"]) + ".")
 
 
 def activity_log(lines, label="Agent activity log"):

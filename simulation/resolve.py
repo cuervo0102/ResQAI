@@ -108,6 +108,21 @@ def street_names_in(idx, text):
     return sorted((n for n in idx if (n in t if n.isascii() else _in_arabic(n, ar))), key=len, reverse=True)
 
 
+TOWN_STREET = {"avenue", "av", "ave", "boulevard", "bd", "bvd", "blvd", "rue"}      # people mix these up, unlike "route"
+SMALL = {"de", "du", "des", "la", "le", "les", "l", "d"}
+
+
+def street_of_any_type(idx, text):
+    """The one map street that "Avenue X" can mean when the map calls it "Boulevard X" or "Boulevard First-name X".
+    None when no street or several streets fit, or when the text is not a street ("medina")."""
+    words = _norm(text).split()
+    if not words or words[0] not in TOWN_STREET:
+        return None
+    wanted = set(words) - TOWN_STREET - SMALL - {"marrakech", "marrakesh"}
+    fits = [n for n in idx if n.isascii() and n.split()[0] in TOWN_STREET and wanted <= set(n.split())] if wanted else []
+    return fits[0] if len(fits) == 1 else None
+
+
 def resolve_road(G, idx, hint, near=None, exclude=()):
     """Returns (street name, (u, v)) or None if the street is unknown.
     (u, v) is None when every known piece of that street is in 'exclude' (already closed).

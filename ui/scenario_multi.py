@@ -15,7 +15,7 @@ from ui.theme import GREY, INK, QUAKE, UNKNOWN
 ORDINAL = {"A": "First", "B": "Second"}
 STEPS = ["Earthquakes", "Dispatch", "Replan"]
 WIDGETS = {"multi_step": STEPS[0], "multi_which": "A", "multi_mag_a": 6.5, "multi_mag_b": 6.0, "multi_delay": 5,
-           "multi_llm": True, "multi_view": None, "multi_inc_A": None, "multi_inc_B": None}
+           "multi_llm": True, "multi_explain_lang": "en", "multi_view": None, "multi_inc_A": None, "multi_inc_B": None}
 
 
 def _new():
@@ -96,6 +96,9 @@ def render(G, hospitals, base_ambulances, get_idx=None):
                 ui.title(f"Incidents and assignments, earthquake {shown.id}",
                          "Click an incident on the map to select it" if shown.result else "")
                 ui.incident_table(shown.incidents, shown.result, selected, QUAKE[shown.id])
+        if shown and shown.result and shown.result["reasons"]:
+            with st.container(key="panel_reasons"):
+                ui.reasons(shown.result, "multi_explain_lang", selected)
         if shown and shown.id in M["changes"]:
             with st.container(key="panel_changes"):
                 c = M["changes"][shown.id]

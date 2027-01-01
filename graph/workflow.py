@@ -2,6 +2,7 @@ from langgraph.graph import StateGraph, START, END
 
 from graph.state import DisasterState
 from simulation.baseline import baseline_dispatch, plan_metrics
+from simulation.reasons import explain_plan
 from simulation.routing import nearest_ambulances
 from simulation.validation import validate_plan, coverage_info
 from agents.assessment_agent import assess_incidents
@@ -154,5 +155,7 @@ def build_graph(G, ambulances, use_llm=True, max_retries=MAX_RETRIES):
 def run_pipeline(G, ambulances, incidents, closed_roads, use_llm=True, previous=None):
     """previous = the plan already dispatched (when replanning): unaffected assignments are kept."""
     app = build_graph(G, ambulances, use_llm=use_llm)
-    return app.invoke({"incidents": incidents, "closed_roads": closed_roads,
-                       "previous_assignments": previous or [], "log": [], "iteration": 0})
+    out = app.invoke({"incidents": incidents, "closed_roads": closed_roads,
+                      "previous_assignments": previous or [], "log": [], "iteration": 0})
+    out["reasons"] = explain_plan(G, ambulances, out["incidents"], closed_roads, out["assignments"], previous)
+    return out

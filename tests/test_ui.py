@@ -143,3 +143,41 @@ def test_verdict_of_an_ai_plan_is_shown_as_it_is(monkeypatch, change, seen, unse
     at = press(press(at, "trigger"), "run")
     page = " ".join(str(h.proto.body) for h in at.get("html"))
     assert all(s in page for s in seen) and unseen not in page
+
+
+def page(at):
+    return " ".join(str(h.proto.body) for h in at.get("html"))
+
+
+def test_reasons_are_shown_and_the_ai_explains_on_request(monkeypatch):
+    at = dispatched()
+    out = at.session_state["result"]
+    assert all(r["facts"][0] in page(at).replace("&#x27;", "'") for r in out["reasons"])
+    calls = []
+
+    def fake(out, lang):
+        calls.append(lang)
+        return {"language": lang, "overview": "Résumé", "rejected": [],
+                "items": {out["reasons"][0]["incident_id"]: "Parce que <b>c'est</b> proche."}}
+    monkeypatch.setattr("ui.components.explain", fake)
+    monkeypatch.setattr("ui.components.ai_setup", lambda: (True, "m"))
+    at = go(at, "fr", "explain_lang")
+    assert calls == []                                        # choosing a language costs nothing
+    at = press(at, "explain_lang_go")
+    at = go(at, "Replan")
+    assert calls == ["fr"] and "Parce que &lt;b&gt;" in page(at)
+    assert "Parce que" not in page(press(at, "take_out"))     # a new plan needs a new explanation
+
+
+def test_ai_reading_is_compared_with_the_rules(monkeypatch):
+    from agents.intake_agent import _event
+    text = "واحد الدار طاحت حدا مستشفى ابن طفيل وكاينين شي خمسة د الناس لداخل"
+    monkeypatch.setattr("agents.intake_agent._llm_parse", lambda t: [_event(
+        type="new_incident", language="darija", quote=text, location_hint="مستشفى ابن طفيل", people_affected=5,
+        description="House collapsed, five people inside.", confidence="high")])
+    at = go(dispatched(), "Reports")
+    at.session_state["llm_intake"] = True
+    at.text_area[0].set_value(text)
+    at = ok(next(b for b in at.button if b.label == "Process field reports").click().run())
+    assert text in page(at) and "Darija" in page(at)
+    assert "With the AI: 1 change applied. Keyword rules on the same text: 0." in page(at)

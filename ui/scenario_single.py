@@ -1,7 +1,7 @@
 """Scenario 1 screen: one earthquake. Place it, dispatch, change the situation, read field reports."""
 import streamlit as st
 
-from agents.intake_agent import apply_events, parse_reports
+from agents.intake_agent import apply_events, parse_reports, quoted, rule_based_parse
 from graph.workflow import run_pipeline
 from simulation.earthquake import damage_radius_km, generate_event
 from simulation.events import close_road_on_route, diff_plans, set_unavailable
@@ -14,7 +14,16 @@ from ui.theme import ROUTES
 STEPS = ["Earthquake", "Dispatch", "Replan", "Reports"]
 # widget values that must survive a change of step or scenario
 WIDGETS = {"step": STEPS[0], "magnitude": 6.5, "llm_dispatch": True, "llm_replan": True, "llm_intake": True,
-           "reports_text": "", "sel_incident": None}
+           "reports_text": "", "sel_incident": None, "explain_lang": "en"}
+EXAMPLES = {
+    "Français": "Ici équipe 3. Le boulevard Allal El Fassi est coupé, il y a des gravats partout. L'AMB-004 ne démarre "
+                "plus. On parle aussi d'un immeuble fissuré vers la médina, mais personne ne l'a vu.",
+    "العربية": "انهار مبنى قرب مصحة توبقال وهناك ستة أشخاص عالقون تحت الأنقاض. شارع يعقوب المنصور مقطوع بعد سقوط جدار.",
+    "الدارجة": "السلام، شارع علال الفاسي مسدود، طاحو الحيطان فالطريق. واحد الدار طاحت حدا مستشفى ابن طفيل وكاينين شي خمسة "
+               "د الناس محبوسين لداخل. لامبيلونص AMB-007 خسرات وما بقاتش خدامة.",
+    "Darija, Latin letters": "Salam, tri9 Yacoub El Mansour msdouda b rdem. Kaynin 4 d nas m7bousin 7da Clinique Toubkal. "
+                             "L'ambulance AMB-011 ma b9atch khdama.",
+}
 START = {"epicenter": None, "event": None, "incidents": None, "closed": [], "amb": None, "result": None, "diff": [],
          "history": [], "n_events": 0, "intake": None,
          "change": None,           # {what, before}: the last replan, for the "What changed" panel
@@ -78,6 +87,12 @@ def render(G, hospitals, base_ambulances, get_idx):
             with st.container(key="panel_incidents"):
                 ui.title("Incidents and assignments", "Click an incident on the map to select it" if out else "")
                 ui.incident_table(S.incidents, out, selected)
+        if S.intake:
+            with st.container(key="panel_reading"):
+                ui.reading(S.intake)
+        if out and out["reasons"]:
+            with st.container(key="panel_reasons"):
+                ui.reasons(out, "explain_lang", selected)
         if S.change:
             with st.container(key="panel_changes"):
                 ui.changes(S.change["what"], S.change["before"], out, S.diff)
@@ -179,7 +194,11 @@ def _replan(G, plan):
 
 
 def _reports(G, hospitals, get_idx):
-    ui.title("Field reports", "English, French or Arabic")
+    ui.title("Field reports", "English, French, Arabic or Darija")
+    ui.hint("Write them as people send them, or try an example:")
+    with st.container(horizontal=True, gap="small", key="examples"):
+        for name, example in EXAMPLES.items():
+            st.button(name, key=f"example_{name}", on_click=S.update, args=({"reports_text": example},))
     with st.form("reports", border=False):
         st.text_area("Paste field reports", height=140, key="reports_text", placeholder="e.g. The road Rue Ibn "
                      "Toumert is blocked by rubble. AMB-004 has broken down.")
@@ -196,19 +215,23 @@ def _reports(G, hospitals, get_idx):
         def read():
             idx = get_idx()
             events, src = parse_reports(text, G, hospitals, S.amb, use_llm=use_llm, idx=idx)
-            return events, src, apply_events(events, G, hospitals, S.amb, S.closed, S.incidents,
-                                             epicenter=S.epicenter, idx=idx)
+            def outcome(evs):
+                return apply_events(evs, G, hospitals, S.amb, S.closed, S.incidents, epicenter=S.epicenter, idx=idx)
+            rules = (outcome(rule_based_parse(text, G, hospitals, S.amb, idx))["applied"]     # free: no model call
+                     if src == "llm" else None)
+            return events, src, outcome(events), rules
         with st.spinner("Reading the reports...", show_time=True):
             got, S.error = attempt(read)
         if got:
-            events, src, res = got
+            events, src, res, rules = got
             done = not res["applied"] or _run_change(
                 G, res["incidents"], res["closed"], res["ambulances"], S.llm_replan,
                 "Field reports applied",
                 f"FIELD REPORTS ({src}): {len(res['applied'])} applied, {len(res['unresolved'])} need a human")
             S.n_events += bool(res["applied"])
             S.intake = {"source": src, "applied": res["applied"], "unresolved": res["unresolved"],
-                        "events": events} if done else None
+                        "events": events, "outcomes": res["outcomes"], "quotes": [quoted(e, text) for e in events],
+                        "rules": rules} if done else None
         st.rerun()
     if S.intake:
         ui.intake_result(S.intake)

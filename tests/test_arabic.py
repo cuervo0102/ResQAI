@@ -8,7 +8,7 @@ from tests.helpers import make_graph, make_ambulances, make_incidents
 from tests.test_intake import hospitals_df
 from simulation.resolve import NAMES_AR, _norm, _norm_ar, edge_name_index, resolve_hospital, resolve_road
 from simulation.world import DATA
-from agents.intake_agent import _event, apply_events, rule_based_parse
+from agents.intake_agent import _event, apply_events, quoted, rule_based_parse
 
 ROWS = {0: "Avenue Hassan II شارع الحسن الثاني",        # both scripts in one map name
         1: "طريق أوريكا",                                # Arabic only
@@ -85,3 +85,37 @@ def test_names_ar_file_matches_the_real_data():
         for n in r["arabic_names"].split(";"):
             assert _norm_ar(n), r
             assert owner.setdefault((r["kind"], _norm_ar(n)), _norm(r["map_name"])) == _norm(r["map_name"])
+
+
+@pytest.mark.parametrize("hint, latin, closed", [
+    ("tri9 3lal lfassi", "Boulevard Allal El Fassi", 1),      # Darija in Latin letters: the model's spelling is on the map
+    ("chari3 3allal lfassi", "Avenue Allal El Fassi", 1),     # the map says Boulevard
+    ("chari3 3allal f Marrakech", "Avenue Allal El Fassi, Marrakech", 1),
+    ("chari3 lfassi", "Rue El Fassi", 1),                     # only one street fits
+    ("chari3 mohammed", "Avenue Mohammed VI", 0),             # the map only has Mohammed V
+    ("lmdina", "Fassi", 0),                                   # not a street name
+    ("tri9 dyal dar", "Rue Inconnue", 0),                     # not on the map: a human decides
+])
+def test_french_spelling_helps_only_when_it_is_a_map_name(hint, latin, closed):
+    e = _event(type="road_closed", location_hint=hint, location_latin=latin, confidence="high")
+    out = apply_events([e], arabic_graph(), hospitals_df(), make_ambulances(), [], make_incidents())
+    assert len(out["closed"]) == closed
+    assert out["outcomes"][0]["status"] == ("applied" if closed else "human")
+
+
+def test_a_vague_clinic_is_not_guessed():
+    e = _event(type="new_incident", location_hint="حدا الكلينيك", location_latin="Clinique", confidence="high")
+    out = apply_events([e], arabic_graph(), hospitals_df(), make_ambulances(), [], make_incidents())
+    assert out["applied"] == []
+
+
+def test_quote_must_be_in_the_report():
+    text = "شارع علال الفاسي\nمسدود. شكرا"
+    assert quoted({"quote": "شارع علال الفاسي مسدود"}, text) and not quoted({"quote": "طريق أوريكا مسدود"}, text)
+
+
+def test_missing_quote_is_replaced_by_the_sentence_that_names_the_place():
+    text = "Salam. Tri9 Yacoub El Mansour msdouda! AMB-011 ma b9atch khdama."
+    assert quoted({"quote": "", "location_hint": "Yacoub El Mansour"}, text) == "Tri9 Yacoub El Mansour msdouda!"
+    assert quoted({"quote": "invented", "ambulance_id": "AMB-011"}, text) == "AMB-011 ma b9atch khdama."
+    assert quoted({"location_hint": "Gueliz"}, text) == ""
