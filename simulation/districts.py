@@ -56,6 +56,10 @@ def find_district(districts, texts):
     if len(names) > 1:
         return None, f"several districts are named: {', '.join(names)}"
     district = found[0][0]
+    for text in texts:                                                   # "Massira 7" is not the whole of Massira
+        m = re.search(rf"\b{re.escape(found[0][1])} (\d+)\b", f"{_norm(text)} | {_norm_ar(text)}")
+        if m and any(re.fullmatch(rf"{re.escape(names[0])} \d+", d["name"]) for d in districts):
+            return None, f"there is no {names[0]} {m.group(1)} on the map: ask which one"
     if district["also"] and not any(said for *_, said in found):
         return None, f"{names[0]} can be the district, {district['also']}: ask which one"
     return district, ""
