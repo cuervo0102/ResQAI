@@ -1,0 +1,87 @@
+kind,map_name,arabic_names
+hospital,Hôpital Riad Al Mokha,مستشفى رياض المخا;مستشفى رياض الموخى
+hospital,Hôpital Charifa,مستشفى الشريفة;مستشفى شريفة
+hospital,Hôpital Ibn Zohr,مستشفى ابن زهر
+hospital,Centre Hospitalier Universitaire Mohammed VI,المستشفى الجامعي محمد السادس;المركز الاستشفائي الجامعي محمد السادس;مستشفى محمد السادس
+hospital,Hôpital Ibn Tofaïl,مستشفى ابن طفيل
+hospital,Polyclinique du Sud,مصحة الجنوب
+hospital,Polyclinique les Narcisses,مصحة النرجس
+hospital,Clinique Nakhil,مصحة النخيل
+hospital,Clinique Internationale de Marrakech,المصحة الدولية;مصحة مراكش الدولية
+hospital,Clinique Le Marrakech,مصحة مراكش
+hospital,Clinique Toubkal,مصحة توبقال;مصحة طوبقال
+hospital,Hôpital Militaire Avicenne,المستشفى العسكري;مستشفى ابن سينا
+hospital,Hôpital El Antaki,مستشفى الأنطاكي;مستشفى أنطاكي
+hospital,Clinique Lemsalah,مصحة لمصلى;مصحة المصلى
+street,Avenue 18 Novembre,شارع 18 نونبر;شارع 18 نوفمبر
+street,Avenue Abdelkrim Al Khatib,شارع عبد الكريم الخطيب
+street,Avenue Achatibi,شارع الشاطبي
+street,Avenue Achjar,شارع الأشجار
+street,Avenue Antaki,شارع الأنطاكي;شارع أنطاكي
+street,Avenue Daoudiate,شارع الداوديات
+street,Avenue Fatima Zohra,شارع فاطمة الزهراء
+street,Avenue Guemassa,شارع كماسة;شارع قماسة
+street,Avenue Houman El Fetouaki,شارع حمان الفطواكي
+street,Avenue Ibn Jabran,شارع ابن جبران
+street,Avenue M'Hamid,شارع المحاميد
+street,Avenue Mehdi ben Barka,شارع المهدي بن بركة
+street,Avenue Prince Moulay Abdullah,شارع الأمير مولاي عبد الله
+street,Avenue Prince Moulay Rachid,شارع الأمير مولاي رشيد
+street,Avenue Tassiltante,شارع تسلطانت;شارع تاسلطانت
+street,Avenue Yacoub El Mansour,شارع يعقوب المنصور
+street,Avenue d'El Jadida,شارع الجديدة
+street,Avenue de la Menara,شارع المنارة
+street,Bab Agnou,باب أكناو
+street,Bab Atlas,باب أطلس;باب الأطلس
+street,Boulevard Abou Oubeida Al Jarah,شارع أبو عبيدة الجراح;شارع أبي عبيدة الجراح;شارع أبو عبيدة بن الجراح;شارع أبي عبيدة بن الجراح
+street,Boulevard Allal El Fassi,شارع علال الفاسي
+street,Boulevard Ariha,شارع أريحا
+street,Boulevard El Yarmouk,شارع اليرموك
+street,Boulevard Mohammed Abdelkaraim el Khattabi,شارع محمد عبد الكريم الخطابي;شارع عبد الكريم الخطابي
+street,Boulevard Mohammed Zerktouni,شارع محمد الزرقطوني;شارع الزرقطوني
+street,Boulevard Oued Issil,شارع وادي إسيل;شارع واد إسيل
+street,Boulevard Résidence Royale,شارع الإقامة الملكية
+street,Boulevard de Safi,شارع آسفي
+street,Boulevard du Golf,شارع الكولف;شارع الغولف
+street,Rond Point Bab Atlas,ملتقى باب أطلس;مدارة باب أطلس
+street,Route Bab Atlas,طريق باب أطلس
+street,Route Bab Kechich,طريق باب كشيش
+street,Route Bab Lakhmiss,طريق باب الخميس
+street,Route Golf Royal,طريق الكولف الملكي;طريق الغولف الملكي
+street,Route d'Agdal,طريق أكدال
+street,Route d'Amiziz,طريق أمزميز
+street,Route de Fes,طريق فاس
+street,Route de Targa,طريق تاركة
+street,Route des Jardins de la Palmeraie,طريق حدائق النخيل
+street,Route des Remparts,طريق الأسوار
+street,Rue Abdellah Ben Yassine,زنقة عبد الله بن ياسين
+street,Rue Abou Bakr Seddik,زنقة أبو بكر الصديق;زنقة أبي بكر الصديق
+street,Rue Al Batha,زنقة البطحاء
+street,Rue Al Ikhaa,زنقة الإخاء
+street,Rue Ank Jemel,زنقة عنق الجمل
+street,Rue Ar Rif,زنقة الريف
+street,Rue Bin Lamaassar,زنقة بين المعاصر
+street,Rue Dar El Bacha,زنقة دار الباشا
+street,Rue El Imam Malik,زنقة الإمام مالك
+street,Rue El Mouahidine,زنقة الموحدين
+street,Rue El Mouqaouma,زنقة المقاومة
+street,Rue El Ordone,زنقة الأردن
+street,Rue Essaguia,زنقة الساقية
+street,Rue Ibn Khaldoun,زنقة ابن خلدون
+street,Rue Ibn Toumert,زنقة ابن تومرت
+street,Rue Jbel Gueliz,زنقة جبل كليز;زنقة جبل جليز
+street,Rue Jebel Lakhdar,زنقة الجبل الأخضر
+street,Rue Lalla Rkia,زنقة لالة رقية;زنقة للا رقية
+street,Rue Moulay Ismail,زنقة مولاي إسماعيل
+street,Rue Moulay el-Hassan,زنقة مولاي الحسن
+street,Rue Oqba Ben Nafaa,زنقة عقبة بن نافع
+street,Rue Riad Laarous,زنقة رياض العروس
+street,Rue Salah Eddine Ayoub,زنقة صلاح الدين الأيوبي
+street,Rue Sidi Ben Slimane,زنقة سيدي بن سليمان
+street,Rue Sidi Mimoun,زنقة سيدي ميمون
+street,Rue de Bab Hmar,زنقة باب احمر
+street,Rue de Bab Irhli,زنقة باب إغلي
+street,Rue de la Kasbah,زنقة القصبة
+street,Sahat Bab Taghzout,ساحة باب تاغزوت
+street,Tariq Makhzen,طريق المخزن
+street,Triq Bab Aylan,طريق باب أيلان

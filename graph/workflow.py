@@ -24,7 +24,7 @@ def build_graph(G, ambulances, use_llm=True, max_retries=MAX_RETRIES):
                                      state["closed_roads"], use_llm=use_llm)
         return {"incidents": incs, "assessment_source": src, "iteration": 0,
                 "approved": False, "inefficient": False, "critic_feedback": {},
-                "used_fallback": False,
+                "used_fallback": False, "fallback_reason": "", "dispatch_failures": 0,
                 "log": [f"[Assessment] {len(incs)} incidents ({src}); order: "
                         f"{[i['id'] for i in incs]}"]}
 
@@ -38,6 +38,7 @@ def build_graph(G, ambulances, use_llm=True, max_retries=MAX_RETRIES):
         feedback = "\n".join(parts) if it > 0 else ""
 
         plan, note = None, "baseline solver (offline mode)"
+        reason, failures = "", state.get("dispatch_failures", 0)
         if use_llm:
             try:
                 plan, note = llm_dispatch(G, ambulances, state["incidents"], state["closed_roads"],
@@ -45,10 +46,13 @@ def build_graph(G, ambulances, use_llm=True, max_retries=MAX_RETRIES):
                                           previous=state.get("previous_assignments"))
             except Exception as e:
                 note = f"LLM dispatch failed ({type(e).__name__}); using baseline solver"
+                reason = f"The LLM dispatch agent failed ({type(e).__name__}); the baseline solver plan was used."
+                failures += 1
         if plan is None:
             plan = baseline_dispatch(G, ambulances, state["incidents"], state["closed_roads"],
                                      previous=state.get("previous_assignments"))
         return {"assignments": plan, "unreachable_ids": unreachable,
+                "used_fallback": bool(reason), "fallback_reason": reason, "dispatch_failures": failures,
                 "log": [f"[Dispatch] attempt {it + 1}: {len(plan)} assignments via {note}"]}
 
     def validate(state):
@@ -104,9 +108,12 @@ def build_graph(G, ambulances, use_llm=True, max_retries=MAX_RETRIES):
         plan = baseline_dispatch(G, ambulances, state["incidents"], state["closed_roads"],
                                  previous=state.get("previous_assignments"))
         errs = validate_plan(plan, ambulances, state["incidents"], state["closed_roads"],
-                             unreachable_ids=state["unreachable_ids"])
+                             unreachable_ids=state["unreachable_ids"],
+                             coverage=coverage_info(G, ambulances, state["incidents"], state["closed_roads"]))
         return {"assignments": plan, "validation_errors": errs, "approved": not errs,
-                "used_fallback": True, "metrics": plan_metrics(plan, state["incidents"]),
+                "used_fallback": True,
+                "fallback_reason": "The LLM plan failed validation; the baseline solver plan was used.",
+                "metrics": plan_metrics(plan, state["incidents"]),
                 "log": [f"[Fallback] LLM plan still invalid after {max_retries} attempts; "
                         f"using the baseline solver ({'valid' if not errs else 'STILL INVALID: ' + str(errs)})"]}
 
@@ -123,7 +130,7 @@ def build_graph(G, ambulances, use_llm=True, max_retries=MAX_RETRIES):
         if short:
             lines.append(f"Not covered because ambulances ran out: {short}")
         if state.get("used_fallback"):
-            lines.append("The LLM plan failed validation; the baseline solver plan was used.")
+            lines.append(state["fallback_reason"])
         elif state.get("inefficient") and state["approved"]:
             lines.append("Note: the plan is valid but slower than the reference solver.")
         text = "\n".join(lines)

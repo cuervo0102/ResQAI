@@ -7,7 +7,7 @@ Reports are untrusted text: the schema limits what a report can make the system 
 import re
 
 from simulation.resolve import (edge_name_index, resolve_road, resolve_hospital,
-                                resolve_location, street_names_in, _norm)
+                                resolve_location, street_names_in, norm_hint)
 from simulation.routing import edge_coords
 from simulation.events import set_unavailable
 
@@ -116,7 +116,7 @@ def apply_events(events, G, hospitals, ambulances, closed_roads, incidents, epic
 
         if t == "road_closed":
             hint = e["location_hint"] or e["description"]
-            key = ("road_closed", _norm(hint))
+            key = ("road_closed", norm_hint(hint))
             if key in seen:
                 unresolved.append({"event": e, "reason": "duplicate of an earlier report in this batch"})
                 continue

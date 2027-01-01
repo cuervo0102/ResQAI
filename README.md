@@ -26,9 +26,19 @@ that are still valid. Principle: the LLM proposes and explains, plain code guara
     copy .env.example .env                (set LLM_MODEL and your API key)
 
 ## Run
-    python -m pytest -q                   54 tests, no API key needed
-    streamlit run ui/app.py               the app (untick "Use LLM agents" to run offline)
+    python -m pytest -q                   90 tests, no API key needed
+    streamlit run ui/app.py               the app (turn off "Use LLM agents" to run offline)
     python -m scripts.evaluate --llm      evaluation -> results/summary.csv
+
+In `results/summary.csv`, `fallback_%` and `replan_fallback_%` count every plan that came from the solver although the
+LLM was asked, whether the agent crashed or its plans were invalid. `dispatch_failures` counts the crashes.
+
+Arabic place names come from the map and from `data/names_ar.csv`; add a line there when a name is not recognised.
 
 ## Layout
 data/ simulation/ multiquake/ agents/ graph/ ui/ scripts/ tests/ results/
+
+`ui/app.py` composes the page. `scenario_single.py` and `scenario_multi.py` are the two screens, `map_view.py` and
+`map_lines.py` draw the map, `components.py` holds the figures, tables and messages, `state.py` keeps widget values, and
+`theme.py`, `style.css`, `icons/` (Lucide, ISC licence), `static/` (IBM Plex Sans, OFL licence) and `.streamlit/config.toml` hold the look. These files only show
+results: every plan comes from `graph.workflow.run_pipeline`.

@@ -1,0 +1,36 @@
+# Colours and font of the native Streamlit widgets. The rest of the look is in ui/style.css.
+[theme]
+base = "dark"
+primaryColor = "#9fb0bd"
+backgroundColor = "#101214"
+secondaryBackgroundColor = "#24282d"
+textColor = "#f1f3f5"
+borderColor = "#343a41"
+baseRadius = "5px"
+baseFontSize = 15
+codeBackgroundColor = "#101214"
+font = "'IBM Plex Sans', sans-serif"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/plex-400.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/plex-500.woff2"
+weight = 500
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/plex-600.woff2"
+weight = 600
+
+[server]
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

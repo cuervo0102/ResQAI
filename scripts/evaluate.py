@@ -58,6 +58,7 @@ def run_evaluation(G, base_amb, epicenter, use_llm=False, seeds=1, magnitudes=(5
 
                 # replanning test: a road closes on the first route, the pipeline replans with the old plan
                 replan_ok, changes, replan_ratio = "", "", ""
+                replan_fallback, failures = "", out["dispatch_failures"]
                 if out["assignments"]:
                     road = close_road_on_route(G, out["assignments"][0]["route"], group="event-1",
                                                closed_roads=closed)
@@ -70,6 +71,8 @@ def run_evaluation(G, base_amb, epicenter, use_llm=False, seeds=1, magnitudes=(5
                                               unreachable_ids=unr2,
                                               coverage=coverage_info(G, amb, new["incidents"], closed2))
                         replan_ok = bool(new["approved"] and not errs2)
+                        replan_fallback = bool(new["used_fallback"])
+                        failures += new["dispatch_failures"]
                         changes = len(diff_plans(out["assignments"], new["assignments"]))
                         base2 = plan_metrics(baseline_dispatch(G, amb, out["incidents"], closed2,
                                                                previous=out["assignments"]), out["incidents"])
@@ -80,7 +83,8 @@ def run_evaluation(G, base_amb, epicenter, use_llm=False, seeds=1, magnitudes=(5
                     "incidents": len(inc), "ambulances": int((amb["status"] == "available").sum()),
                     "mode": "llm" if use_llm else "offline",
                     "approved": bool(out["approved"]), "attempts": out["iteration"],
-                    "used_fallback": bool(out.get("used_fallback", False)),
+                    "used_fallback": bool(out["used_fallback"]), "replan_used_fallback": replan_fallback,
+                    "dispatch_failures": failures,
                     "validation_errors": len(final_errors),
                     "covered": len(out["assignments"]), "baseline_covered": base_m["assigned"],
                     "escalated": len(out["escalations"]),
@@ -92,6 +96,7 @@ def run_evaluation(G, base_amb, epicenter, use_llm=False, seeds=1, magnitudes=(5
                 r = rows[-1]
                 print(f"M{magnitude} seed{seed} shortage={shortage!s:5}: approved={r['approved']} "
                       f"attempts={r['attempts']} covered={r['covered']}/{r['incidents']} "
+                      f"fallback={r['used_fallback']} crashes={r['dispatch_failures']} "
                       f"cost_ratio={r['cost_ratio']} replan_ok={r['replan_ok']} changes={r['replan_changes']} "
                       f"({r['seconds']} s)")
                 if sleep:
@@ -108,6 +113,8 @@ def summarise(rows):
         "scenarios": g.size(),
         "approved_%": (g["approved"].mean() * 100).round(0),
         "fallback_%": (g["used_fallback"].mean() * 100).round(0),
+        "replan_fallback_%": (g["replan_used_fallback"].apply(lambda s: (s == True).mean()) * 100).round(0),  # noqa: E712
+        "dispatch_failures": g["dispatch_failures"].sum(),
         "avg_attempts": g["attempts"].mean().round(2),
         "invalid_plans": g["validation_errors"].apply(lambda s: int((s > 0).sum())),
         "avg_cost_ratio": g["cost_ratio"].mean().round(3),

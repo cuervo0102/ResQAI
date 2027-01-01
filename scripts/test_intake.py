@@ -20,7 +20,7 @@ epicenter = (hospitals["lat"].mean(), hospitals["lon"].mean())
 event = generate_event(G, epicenter, 6.5)
 idx = edge_name_index(G)
 
-streets = sorted(idx, key=lambda n: min(haversine_km(*epicenter, *_mid(G, u, v)) for u, v in idx[n]))[:3]
+streets = sorted((n for n in idx if n.isascii()), key=lambda n: min(haversine_km(*epicenter, *_mid(G, u, v)) for u, v in idx[n]))[:3]
 print("Street names near the epicenter:", streets)
 if len(streets) < 2:
     sys.exit("Not enough named streets in the graph to build the test reports.")
