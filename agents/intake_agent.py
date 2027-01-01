@@ -124,7 +124,8 @@ def _on_map(e, hint, idx, hospitals, find):
     return latin if latin and known else street_of_any_type(idx, latin) or hint
 
 
-FAR_FROM_ROADS_KM = 0.6      # the road map stops before the western districts: no route could start from a true place
+FAR_FROM_ROADS_KM = 0.6      # the road map stops before the western districts: beyond this, say that the drive is longer
+TOO_FAR_KM = 3.5             # and beyond this, no travel time would mean anything
 CLINIC_WORDS = {"clinique", "clinic", "polyclinique", "hopital", "hospital", "sbitar", "hospitalier", "مصحه", "مستشفي"}
 
 
@@ -145,17 +146,21 @@ def _incident_place(e, G, idx, hospitals, epicenter, landmarks=None, districts=N
     if problem:
         return None, problem
     district, unclear = find_district(load_districts() if districts is None else districts, said)
-    if district and nearest_road(G, district["lat"], district["lon"])[1] > FAR_FROM_ROADS_KM:
+    far = nearest_road(G, district["lat"], district["lon"])[1] if district else 0
+    if far > TOO_FAR_KM:
         district, unclear = None, f"the district {district['name']} is outside the roads of this map"
-    centre = ". This is a whole district, placed at its centre: confirm where exactly"
-    unknown = any(kinds_in(t, idx) for t in said)      # a school or a mosque is named, but the map doesn't have it
+    drive = f". The last {far:.1f} km are not on the road map, so the ambulance takes longer than shown" if far > FAR_FROM_ROADS_KM else ""
+    centre = ". This is a whole district, so the point is approximate: confirm where exactly" + drive
+    only_district = ". The place itself is not on the map, so this is only its district: confirm where exactly" + drive
+    # a school or a mosque is named, but the map doesn't have it ("Riad Laarous" is a district, not a hotel)
+    unknown = any(kinds_in(without_district(district, t) if district else t, idx) for t in said)
     if unknown:                                        # "École Ibn Tofail" is not the hospital of that name
         streets = [s for t in said for s in street_names_in(idx, t)]
         if streets:
             return resolve_location(G, idx, hospitals.iloc[:0], streets[0], epicenter), \
                 ". The place itself is not on the map, so this is only its street: confirm where exactly"
         if district:
-            return _at(G, district, "in"), ". The place itself is not on the map, so this is only its district: confirm where exactly"
+            return _at(G, district, "in"), only_district
         return None, unclear or "this place is not on the map"
     # Anything in the report that is more precise than a district? "Nakhil" alone is the district, not the clinic Nakhil
     precise = e["hospital_name"] or any(set(norm_hint(t).split()) & (STREET_WORDS | CLINIC_WORDS) or street_names_in(idx, t) for t in said)
@@ -170,7 +175,7 @@ def _incident_place(e, G, idx, hospitals, epicenter, landmarks=None, districts=N
         streets = [s for t in said for s in [street_of_any_type(idx, without_district(district, t))] if s]
         if streets:
             return resolve_location(G, idx, hospitals.iloc[:0], streets[0], epicenter), ""
-        return _at(G, district, "in"), ". The place itself is not on the map, so this is only its district: confirm where exactly"
+        return _at(G, district, "in"), only_district
     return loc, "" if loc else unclear or "location not found on the map"
 
 

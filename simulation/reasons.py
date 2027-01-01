@@ -1,37 +1,35 @@
 """Why each ambulance was sent, computed from the plan and the road network. No AI here.
 
 The AI may reword these sentences (agents/explain_agent.py) but it never decides what the reason is.
+Each fact is a key and its values, so that it can be written in every language without a translation by the AI.
 """
+from simulation.fact_texts import write
 from simulation.routing import nearest_ambulances, route
 
 SAME = 0.005      # minutes: below this, two travel times are equal
 
 
-def _closest_sentence(p, options):
-    text = f"{p['ambulance_id']} from {p['from']} is the fastest available choice, {p['minutes']:.1f} min away."
+def _closest_facts(p, options):
+    out = [("closest", {"amb": p["ambulance_id"], "home": p["from"], "min": f"{p['minutes']:.1f}"})]
     other = next((o for o in options if o["home"] != p["from"]), None)
     if other:
-        text += f" The next hospital with an available ambulance, {other['home']}, is {other['minutes']:.1f} min away."
-    return [text]
+        out.append(("next", {"home": other["home"], "min": f"{other['minutes']:.1f}"}))
+    return out
 
 
-def _slower_sentences(iid, p, faster, sent_to, minutes_of, by_id, kept):
+def _slower_facts(iid, p, faster, sent_to, minutes_of, by_id, kept):
     """The ambulance is not the fastest one: say where the faster ones are, or that one was left unused."""
-    out = [f"{p['ambulance_id']} from {p['from']} arrives in {p['minutes']:.1f} min."]
+    out = [("arrives", {"amb": p["ambulance_id"], "home": p["from"], "min": f"{p['minutes']:.1f}"})]
     unused = next(((o, u) for o in faster for u in o["units"] if u not in sent_to), None)
     if unused:
         o, unit = unused
-        out.append(f"{unit} from {o['home']} is faster, {o['minutes']:.1f} min, and is still free.")
-        if kept:
-            out.append(f"{p['ambulance_id']} was already on its way, so the new plan kept it.")
-        else:
-            out.append("A human may prefer it.")
+        out.append(("unused", {"amb": unit, "home": o["home"], "min": f"{o['minutes']:.1f}"}))
+        out.append(("kept", {"amb": p["ambulance_id"]}) if kept else ("human", {}))
         return out
     o = faster[0]
-    busy = [f"{u} to {sent_to[u]['incident_id']} (priority {by_id[sent_to[u]['incident_id']].get('priority')})"
-            for u in o["units"]]
-    out.append(f"{o['home']} is closer, {o['minutes']:.1f} min, but all its available ambulances are assigned: "
-               f"{', '.join(busy)}.")
+    out.append(("busy", {"home": o["home"], "min": f"{o['minutes']:.1f}", "sent": [
+        {"amb": u, "inc": sent_to[u]["incident_id"], "priority": by_id[sent_to[u]["incident_id"]].get("priority")}
+        for u in o["units"]]}))
     swaps = []
     for f in faster:
         for u in f["units"]:
@@ -42,14 +40,15 @@ def _slower_sentences(iid, p, faster, sent_to, minutes_of, by_id, kept):
     if swaps:
         extra, other = min(swaps)
         if extra > 0:
-            out.append(f"Exchanging ambulances with another incident would add at least {extra} min of travel in total.")
+            out.append(("swap_longer", {"min": extra}))
         elif extra < 0:
-            out.append(f"Exchanging ambulances with {other} would save {-extra} min of travel in total.")
+            out.append(("swap_shorter", {"inc": other, "min": -extra}))
     return out
 
 
 def explain_plan(G, ambulances, incidents, closed_roads, plan, previous=()):
-    """One entry per incident, most urgent first: {incident_id, status, ambulance_id, minutes, facts: [sentence]}."""
+    """One entry per incident, most urgent first: {incident_id, status, ambulance_id, minutes,
+    coded: [(key, values)], facts: [the same in English]}."""
     by_id = {i["id"]: i for i in incidents}
     plan_of = {p["incident_id"]: p for p in plan}
     sent_to = {p["ambulance_id"]: p for p in plan}
@@ -64,21 +63,20 @@ def explain_plan(G, ambulances, incidents, closed_roads, plan, previous=()):
         if p:
             entry.update(ambulance_id=p["ambulance_id"], minutes=p["minutes"])
             faster = [o for o in options[iid] if o["minutes"] < p["minutes"] - SAME]
-            facts = (_slower_sentences(iid, p, faster, sent_to, minutes_of, by_id,
-                                       before.get(iid) == p["ambulance_id"])
-                     if faster else _closest_sentence(p, options[iid]))
+            facts = (_slower_facts(iid, p, faster, sent_to, minutes_of, by_id,
+                                   before.get(iid) == p["ambulance_id"])
+                     if faster else _closest_facts(p, options[iid]))
             usual = route(G, p["route"]["path"][0], i["node"])
             detour = round(p["minutes"] - usual["minutes"], 1) if usual else 0
             if detour >= 0.1:
-                facts.append(f"Closed roads make this trip longer: without them it would take {usual['minutes']:.1f} min.")
+                facts.insert(1, ("detour", {"amb": p["ambulance_id"], "min": f"{usual['minutes']:.1f}"}))     # next to its own trip
         elif not options[iid]:
             entry["status"] = "no_route"
-            facts = ["No available ambulance has an open route to this incident, so human coordinators must take over."]
+            facts = [("no_route", {})]
         else:
             entry["status"] = "no_ambulance"
-            facts = ["No ambulance could be given to this incident: the ambulances that can reach it are assigned "
-                     "to other incidents."]
+            facts = [("no_ambulance", {})]
             if any(u not in sent_to for o in options[iid] for u in o["units"]):
-                facts = ["This incident has no ambulance although one that can reach it is still free."]
-        out.append({**entry, "facts": facts})
+                facts = [("left_out", {})]
+        out.append({**entry, "coded": facts, "facts": write(facts, "en")})
     return out

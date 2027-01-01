@@ -8,6 +8,7 @@ from html import escape
 import streamlit as st
 
 from agents.explain_agent import LANGUAGES, explain, overview_facts
+from simulation.fact_texts import write
 from graph.workflow import MAX_RETRIES
 from ui.state import ai_setup, attempt
 from ui.theme import ROUTES
@@ -299,7 +300,7 @@ LANGUAGE_NAMES = {"en": "English", "fr": "Français", "ar": "العربية", "d
 
 
 def reasons(out, key, selected=None):
-    """Why each ambulance was sent. English is computed by code; the AI explains it in the other languages."""
+    """Why each ambulance was sent. Code writes the facts in every language; the AI makes them flow."""
     title("Why each ambulance was sent", "Computed from travel times, priorities and closed roads")
     lang = st.segmented_control("Language of the explanation", list(LANGUAGES), key=key, required=True,
                                 format_func=LANGUAGE_NAMES.get, label_visibility="collapsed")
@@ -307,8 +308,8 @@ def reasons(out, key, selected=None):
     if lang != "en" and not told:
         ready = ai_setup()[0]
         if not ready:
-            hint("No AI model is set up in .env, so only the English facts are available.")
-        if st.button(f"Explain in {LANGUAGE_NAMES[lang]}", key=f"{key}_go", disabled=not ready,
+            hint("No AI model is set up in .env, so only the computed sentences are available.")
+        if st.button(f"Explain with the AI in {LANGUAGE_NAMES[lang]}", key=f"{key}_go", disabled=not ready,
                      help="One AI call for the whole plan"):
             with st.spinner("The AI is writing the explanation...", show_time=True):
                 got, error = attempt(lambda: explain(out, lang))
@@ -316,22 +317,26 @@ def reasons(out, key, selected=None):
                 out["explained"][lang] = got
                 st.rerun()
             note("warn", "The AI could not explain the plan, here are the computed facts", error)
-    written = told["items"] if told else {}
-    overview = (told or {}).get("overview") or overview_facts(out)
+    if told:
+        written, overview = told["items"], told["overview"]
+    else:
+        written = {} if lang == "en" else {r["incident_id"]: " ".join(write(r["coded"], lang)) for r in out["reasons"]}
+        overview = overview_facts(out, lang)
+    side = "rtl" if lang in ("ar", "darija") else "ltr"         # "auto" fails: Arabic sentences can start with "AMB-001"
     incidents = {i["id"]: i for i in out["incidents"]}
     rows = []
     for r in out["reasons"]:
         iid, facts = r["incident_id"], " ".join(r["facts"])
         sev = severity(incidents[iid])
-        text = (f'<p dir="auto">{escape(written[iid])}</p><p class="src">{escape(facts)}</p>' if iid in written
+        text = (f'<p dir="{side}">{escape(written[iid])}</p><p class="src">{escape(facts)}</p>' if iid in written
                 else f"<p>{escape(facts)}</p>")
         rows.append(f'<div class="{"sel" if iid == selected else ""}"><div><b>{escape(iid)}</b>'
                     f'<span class="sev {sev}">{sev.capitalize()}</span></div><div>{text}</div></div>')
-    html(f'<div class="hint" dir="auto">{escape(overview)}</div><div class="why">{"".join(rows)}</div>')
+    html(f'<div class="hint" dir="{side}">{escape(overview)}</div><div class="why">{"".join(rows)}</div>')
     if told:
-        hint("Written by the AI from the facts in grey. Code checked every number and id, but not the wording.")
+        hint("Written by the AI from the computed facts. Code checked the numbers, the ids and the language, but not the style.")
         if told["rejected"]:
-            hint("Shown in English because the AI text did not match the facts: " + ", ".join(told["rejected"]) + ".")
+            hint("Computed sentences, because the AI text failed the check: " + ", ".join(told["rejected"]) + ".")
 
 
 def activity_log(lines, label="Agent activity log"):

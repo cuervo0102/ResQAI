@@ -57,3 +57,23 @@ def test_an_unclear_district_goes_to_a_human(districts):
     assert report(districts, "Guéliz, Médina") == (None, "several districts are named: Guéliz, Médina")
     assert report(districts, "Massira") == (None, "the district Massira is outside the roads of this map")
     assert find_district(districts, ["avenue de la Ménara"]) == (None, "")
+
+
+def test_a_district_beyond_the_roads_says_that_the_drive_is_longer(districts):
+    west = [{**d, "lon": LON - 0.03} for d in districts if d["name"] == "Azli"]
+    inc, text = report(west, "Azli")
+    assert inc and " in Azli" in text and "km are not on the road map" in text
+
+
+def test_every_name_of_the_file_finds_its_own_district():
+    districts = load_districts()
+    assert len({d["name"] for d in districts}) == len(districts) > 80
+    for d in districts:
+        for name in d["latin"] + d["arabic"]:
+            found, why = find_district(districts, [f"quartier {name}" if name.isascii() else f"حي {name}"])
+            assert found is d, (name, why)
+
+
+def test_a_district_called_riad_is_not_an_unknown_hotel(districts):
+    text = report(districts, "Riad Laarous")[1]
+    assert " in Riad Laarous" in text and "itself is not on the map" not in text

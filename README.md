@@ -15,8 +15,9 @@ that are still valid. Principle: the LLM proposes and explains, plain code guara
   the words it came from, and next to what the keyword rules would have found in the same text. Code still checks every
   street, hospital and ambulance against the map.
 - **Explaining:** `simulation/reasons.py` computes why each ambulance was sent (travel times, where the closer ambulances
-  went, detours). The AI explains it in French, Arabic or Darija, one call per plan and only on request. Code rejects a text with a
-  number or an id that is not in the facts, and shows the computed English sentence instead. It does not check the wording.
+  went, detours) and writes it in English, French, Arabic and Darija (`simulation/fact_texts.py`). On request, the AI makes
+  these sentences flow, in one call per plan. Code rejects a text with a wrong number or id, or in the wrong language, and
+  keeps the computed sentence. It does not check the style.
 
 ## Two scenarios (choose at the top of the app)
 - **Scenario 1, single earthquake:** the workflow described above.
@@ -42,7 +43,7 @@ A dispatch run takes about 3 model calls: assessment, one call that assigns ever
 Each rejected plan adds about 2. Free API plans allow only a few calls per minute.
 
 ## Run
-    python -m pytest -q                   163 tests, no API key needed
+    python -m pytest -q                   177 tests, no API key needed
     streamlit run ui/app.py               the app (turn off "Use LLM agents" to run offline)
     python -m scripts.test_language       reads and explains with the real model (7 calls)
     python -m scripts.evaluate --llm      evaluation -> results/summary.csv

@@ -2,8 +2,9 @@
 import pytest
 
 from agents import explain_agent
-from agents.explain_agent import explain, supported
+from agents.explain_agent import explain, in_language, supported
 from graph.workflow import run_pipeline
+from simulation.fact_texts import TEXTS, write
 from simulation.reasons import explain_plan
 from simulation.routing import route
 from simulation.schemas import Explanation
@@ -25,7 +26,7 @@ def reasons(closed=(), units=("AMB-004", "AMB-001", "AMB-002"), previous=(), amb
 
 def test_fastest_choice_names_the_next_hospital():
     r = reasons(units=("AMB-003", "AMB-001", "AMB-002"))["INC-002"]
-    assert r["facts"] == ["AMB-001 from Hospital One is the fastest available choice, 4.0 min away. "
+    assert r["facts"] == ["AMB-001 from Hospital One is the fastest available choice, 4.0 min away.",
                           "The next hospital with an available ambulance, Hospital Three, is 4.0 min away."]
 
 
@@ -47,7 +48,7 @@ def test_a_faster_free_ambulance_is_admitted():
 def test_detour_and_uncovered_incidents():
     G = make_graph()
     closed = [road(G, nid(0, 1), nid(0, 2))]
-    assert reasons(closed)["INC-003"]["facts"][-1] == "Closed roads make this trip longer: without them it would take 2.0 min."
+    assert reasons(closed)["INC-003"]["facts"][1] == "Closed roads make the trip of AMB-002 longer: without them it would take 2.0 min."
     around = [road(G, n, nid(2, 2)) for n in (nid(1, 2), nid(3, 2), nid(2, 1), nid(2, 3))]
     assert reasons(around, units=(None, "AMB-001", "AMB-002"))["INC-001"]["status"] == "no_route"
 
@@ -76,10 +77,41 @@ def test_wrong_ai_text_falls_back_to_the_facts(monkeypatch):
 
     class Fake:
         def invoke(self, prompt):
-            assert a["facts"][0] in prompt and "French" in prompt
+            assert write(a["coded"], "fr")[0] in prompt and a["facts"][0] not in prompt and "French" in prompt
             return Explanation(overview="Les 3 incidents ont une ambulance.", incidents=[
                 {"incident_id": a["incident_id"], "text": f"{a['ambulance_id']} arrive en {a['minutes']} min."},
                 {"incident_id": b["incident_id"], "text": f"{b['ambulance_id']} arrive en 99 min."}])
     monkeypatch.setattr("llm.get_structured_llm", lambda schema: Fake())
     got = explain(out, "fr")
-    assert list(got["items"]) == [a["incident_id"]] and len(got["rejected"]) == 2 and got["overview"]
+    assert got["items"][a["incident_id"]] == f"{a['ambulance_id']} arrive en {a['minutes']} min."
+    assert b["incident_id"] in got["rejected"] and len(got["rejected"]) == 2
+    assert got["items"][b["incident_id"]] == " ".join(write(b["coded"], "fr"))       # still in French, not in English
+    assert got["overview"] == "Les 3 incidents ont une ambulance."
+
+
+AR_FACTS = "AMB-001 من Clinique Nakhil هي أسرع سيارة إسعاف متاحة، وتصل خلال 1.8 دقيقة."
+
+
+@pytest.mark.parametrize("language, text, ok", [
+    ("darija", "صيفطنا AMB-001 من Clinique Nakhil، كتوصل ف 1.8 min.", True),
+    ("darija", "صيفطنا AMB-001 حيت هي أسرع وحدة، it arrives in 1.8 min.", False),          # mistakes seen with real models
+    ("darija", "Clinique Nakhil بعيدة عليها بـ 1.8 min.", False),
+    ("ar", "AMB-001 هي أسرع سيارة مجانية، وتصل خلال 1.8 دقيقة.", False),
+    ("ar", "AMB-001 from Clinique Nakhil arrives in 1.8 min.", False),
+    ("fr", "AMB-001 from Clinique Nakhil is the fastest, 1.8 min away.", False),
+    ("fr", "AMB-001, de Clinique Nakhil, arrive en 1.8 min.", True),
+    ("fr", "AMB-001 est une ambulance gratuite.", False),
+])
+def test_ai_text_must_be_in_the_language(language, text, ok):
+    assert in_language(text, language, AR_FACTS) is ok
+
+
+@pytest.mark.parametrize("language", ["fr", "ar", "darija"])
+def test_computed_sentences_exist_in_every_language_and_pass_the_checks(language):
+    assert set(TEXTS[language]) == set(TEXTS["en"])
+    values = {"amb": "AMB-001", "home": "Clinique Nakhil", "min": "4.8", "inc": "INC-002", "k": 2, "n": 3, "ids": "INC-003",
+              "sent": [{"amb": "AMB-002", "inc": "INC-004", "priority": 1}]}
+    for key in set(TEXTS["en"]) - {"sent"}:
+        fields = {f: v for f, v in values.items() if "{" + f + "}" in TEXTS["en"][key]}
+        english, text = (" ".join(write([(key, fields)], lang)) for lang in ("en", language))
+        assert supported(text, english, english) and in_language(text, language, "Clinique Nakhil"), (key, text)

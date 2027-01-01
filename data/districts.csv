@@ -1,28 +1,85 @@
 name,other_names,arabic_names,also,lat,lon
-Guéliz,Gueliz;lgueliz;Jliz;Gliz,كليز;جليز,,31.63219,-8.01081
-Médina,Medina;lmdina;Marrakech-Medina,المدينة القديمة;المدينة العتيقة,,31.63298,-7.98849
-Hivernage,L'Hivernage;livernage,الحي الشتوي;الهيفرناج,,31.62256,-8.00831
-Annakhil,An Nakhil;Ennakhil;Nakhil;lnakhil,النخيل,,31.65094,-7.95922
-Sidi Youssef Ben Ali,Sidi Youssef;Sidi Youssef Benali;SYBA,سيدي يوسف بن علي;سيدي يوسف,,31.60901,-7.96790
-Mechouar Kasbah,Kasbah;lkasba;Kasba;Mechouar,المشور القصبة;القصبة,,31.62396,-7.98721
 Agdal,lagdal,اكدال,the gardens or the tourist zone,31.59440,-7.99484
-Ménara,Menara;lmenara;Mnara;lmnara,المنارة,"the gardens, the mall or the airport",31.62856,-8.05755
-Issil,,إسيل,,31.65927,-8.00987
+Ain Itti,Ain Iti;Ain Etti,عين إطي;عين ايطي,,31.64730,-7.98191
+Ain Mezouar,Ain Mazouar,عين مزوار,,31.62735,-8.03776
+Al Fadel,,,,31.67757,-8.02430
+Alhadika Lahna,Hadika Lahna,,,31.57048,-7.98559
+Almassar,Al Massar;lmassar,حي المسار,,31.67452,-8.04036
 Amerchich,,أمرشيش,,31.66959,-8.00441
+Annakhil,An Nakhil;Ennakhil;Nakhil;lnakhil,النخيل,,31.65094,-7.95922
 Assif,,اسيف,,31.65434,-8.00567
-Bab Doukkala,Bab Dokkala;Bab Dekkala,باب دكالة,,31.63223,-7.99703
-Hay Hassani,,الحي الحسني,,31.63080,-8.04472
-Hay Zitoun,,حي الزيتون,,31.63861,-8.03678
-Bouaâkkaz,Bouaakaz;Bouakkaz,بوعكاز,,31.59376,-8.02113
-Mouassine,,المواسين,,31.63023,-7.99002
-Sidi Abbad,,سيدي عباد,,31.65423,-8.01621
-Taqaddoum,Hay Taqaddoum,حي التقدم,,31.65178,-7.99237
-M'hamid,Mhamid;lmhamid,المحاميد;محاميد,,31.59121,-8.04771
-Massira,lmassira;Hay Massira;Massira 2;Massira 3,المسيرة,,31.63427,-8.06652
+Assouel,,,,31.63629,-7.98776
 Azli,,أزلي,,31.62337,-8.05303
-Socoma,,سوكوما,,31.61925,-8.06440
+Azli Sud,,,,31.61575,-8.05014
+Bab Atlas,,باب أطلس,,31.66009,-7.91714
+Bab Debbagh,Bab Dbagh;Bab Debagh,باب الدباغ,,31.63410,-7.97859
+Bab Doukkala,Bab Dokkala;Bab Dekkala,باب دكالة,,31.63223,-7.99703
+Bab Khemis,Bab El Khemis;Bab Lkhmis;Bab Lakhmis,باب الخميس,,31.63910,-7.98584
+Bab Taghzout,Bab Taghzoute,باب تاغزوت,,31.63668,-7.98975
+Badii City,Badi City,,,31.66279,-8.00431
+Belbekkar,Belbakkar,بلبكار,,31.65500,-7.98756
+Ben Saleh,Bensaleh;Ben Salah,بن صالح,,31.62959,-7.98273
+Berrima,Brima,بريمة,,31.61662,-7.98287
+Bin Laqchali,Bin Lqchali;Bin Lkchali,بين القشالي,,31.64370,-8.03672
+Bouaâkkaz,Bouaakaz;Bouakkaz,بوعكاز,,31.59376,-8.02113
+Chrifia,lchrifia;Cherifia,الشريفية,,31.57323,-8.01780
 Daoudiate,Daoudiat;Daoudiyat,الداوديات,,31.65294,-7.99431
-Semlalia,,السملالية,,31.64504,-8.01243
-Sidi Ghanem,Quartier Industriel;Sidi Ghanem Industriel,سيدي غانم,,31.67144,-8.04394
-Almassar,Al Massar;lmassar,المسار,,31.67452,-8.04036
+Dar El Bacha,Dar Lbacha,دار الباشا,,31.63139,-7.99235
+Dar Tounsi,Dar Tounssi,دار التونسي,,31.64699,-7.94833
+Derb Lalla Aouich,,,,31.63521,-7.98784
+Diour Marjane,,,,31.67186,-8.01175
 Douar Alkoudia,Douar Al Koudia;Douar Koudia,دوار الكدية,,31.65667,-8.02939
+Douar Chouhada,Douar Chohada,دوار الشهداء,,31.59706,-7.96056
+Douar Graoua,,,,31.62459,-7.98440
+Douar Iziki,Iziki;Izikki,دوار إزيكي;ازيكي,,31.62566,-8.06362
+Douar Lgarne,,,,31.63516,-7.91984
+El Azzouzia,Azzouzia;lazzouzia;Azouzia,العزوزية,,31.68756,-8.07052
+El Hara,,,,31.63028,-8.00054
+Essaada 1,Saada 1;Essaada1,السعادة 1,,31.67497,-8.01618
+Essaada 2,Saada 2;Essaada2,السعادة 2,,31.67475,-8.05610
+Guéliz,Gueliz;lgueliz;Jliz;Gliz,كليز;جليز,,31.63219,-8.01081
+Hay Andalous,Hay Andalaous,حي الأندلس,,31.67431,-8.00184
+Hay Hassani,,الحي الحسني,,31.63080,-8.04472
+Hay Ibn Tofail,Quartier Ibn Tofail,حي ابن طفيل,,31.66763,-8.00712
+Hay Mohammadi,Hay Mohamadi;Hay lmohammadi,الحي المحمدي,,31.65100,-7.99700
+Hay Zitoun,,حي الزيتون,,31.63861,-8.03678
+Hivernage,L'Hivernage;livernage,الحي الشتوي;الهيفرناج,,31.62256,-8.00831
+Inara,Hay Inara,حي إنارة,,31.64108,-8.05310
+Issil,Hay Issil,إسيل,,31.65927,-8.00987
+Jawhar,Hay Jawhar,,,31.65513,-8.04064
+Kennaria,Kenaria,القنارية,,31.62591,-7.98588
+Laksour,Ksour;Bab Laksour,حي القصور;باب القصور,,31.62720,-7.99331
+Lalla Hiya,Lalla Haya,لالة حية,,31.65036,-8.04457
+Les Parcs de l'Agdal,Parcs de l'Agdal,,,31.59893,-7.99986
+M'hamid,Mhamid;lmhamid,المحاميد;محاميد,,31.59121,-8.04771
+Masmoudi,Hay Masmoudi,المصمودي,,31.65277,-8.05478
+Massira,lmassira;Hay Massira;Al Massira,حي المسيرة,,31.63427,-8.06652
+Massira 1,Massira1;Al Massira 1,المسيرة 1,,31.63430,-8.06751
+Massira 2,Massira2;Al Massira 2,المسيرة 2,,31.63427,-8.06652
+Massira 3,Massira3;Al Massira 3,المسيرة 3,,31.64416,-8.06523
+Mechouar Kasbah,Kasbah;lkasba;Kasba;Mechouar,المشور القصبة;القصبة,,31.62396,-7.98721
+Mellah,lmellah;Hay Salam Mellah,الملاح,,31.62102,-7.98424
+Mouassine,,المواسين,,31.63023,-7.99002
+Moukef,Mouqef;lmoqef;Moqef,حي الموقف;ساحة الموقف,,31.63233,-7.98325
+Médina,Medina;lmdina;Marrakech-Medina,المدينة القديمة;المدينة العتيقة,,31.63298,-7.98849
+Ménara,Menara;lmenara;Mnara;lmnara,المنارة,"the gardens, the mall or the airport",31.62856,-8.05755
+Palmeraie,La Palmeraie;lpalmeraie,,,31.67476,-7.98263
+Port Sec,,,,31.67404,-8.03175
+Quartier des Tanneurs,Tanneries;les tanneurs,دار الدباغ,,31.63371,-7.97887
+Riad Essalam,Riad Salam;Ryad Salam,رياض السلام,,31.67942,-8.00324
+Riad Laarous,Riad Laarouss;Riad El Arous,رياض العروس,,31.63396,-7.99126
+Rouidate,Rouidat;Rwidat,الرويضات,,31.64442,-8.00892
+Sakar,Hay Sakar,حي صقر,,31.65944,-8.00039
+Sanaoubar,Hay Sanaoubar,حي الصنوبر,,31.66862,-8.02809
+Semlalia,,السملالية,,31.64504,-8.01243
+Sidi Abbad,,سيدي عباد,,31.65423,-8.01621
+Sidi Bel Abbes,Sidi Bel Abbas;Sidi Belabbes,سيدي بلعباس;سيدي بل عباس,,31.63910,-7.99082
+Sidi Boutchich,,سيدي بوتشيش,,31.62481,-7.98201
+Sidi Ghanem,Quartier Industriel;Sidi Ghanem Industriel,سيدي غانم,,31.67144,-8.04394
+Sidi M'Bark,Sidi Mbark;Sidi Mbarek,سيدي مبارك,,31.63265,-8.03804
+Sidi Mimoun,,سيدي ميمون,,31.62157,-7.99294
+Sidi Youb,Sidi Ayoub,سيدي أيوب,,31.62862,-7.98055
+Sidi Youssef Ben Ali,Sidi Youssef;Sidi Youssef Benali;SYBA,سيدي يوسف بن علي;سيدي يوسف,,31.60901,-7.96790
+Socoma,,سوكوما,,31.61925,-8.06440
+Taqaddoum,Hay Taqaddoum,حي التقدم,,31.65178,-7.99237
+Zone Touristique de l'Agdal,Zone Touristique Agdal,المنطقة السياحية اكدال,,31.59529,-7.98921
