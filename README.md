@@ -54,6 +54,8 @@ LLM was asked, whether the agent crashed or its plans were invalid. `dispatch_fa
 Schools, mosques, markets and other landmarks come from OpenStreetMap, in `data/landmarks.csv`
 (`python scripts/landmarks_collect.py` refreshes it). An incident is placed at the landmark when a report names one.
 Short names such as FST are in `data/landmarks_extra.csv`: add a line there when a place is not recognised.
+Usual spellings of the best-known places ("jam3 lfna", "9asr lbahia") are in `data/famous_places.csv`. For these places and the
+districts, a small spelling mistake is accepted when only one name fits, and the app says how it read the word.
 Districts such as Guéliz are in `data/districts.csv`; they come last, and the app asks to confirm where exactly.
 
 Arabic place names come from the map and from `data/names_ar.csv`; add a line there when a name is not recognised.

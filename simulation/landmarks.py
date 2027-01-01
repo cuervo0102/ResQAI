@@ -119,15 +119,20 @@ def find_landmark(landmarks, idx, G, texts):
         return all(haversine_km(ps[0]["lat"], ps[0]["lon"], p["lat"], p["lon"]) <= SAME_PLACE_KM for p in ps)
     edges = [e for t in texts for s in street_names_in(idx, t)[:1] for e in idx[s]]
     if one_place(places):
-        far = nearest_road(G, places[0]["lat"], places[0]["lon"], edges)[1] if edges else 0
-        street = next((s for t in reversed(texts) for s in street_names_in(idx, t)[:1]), "")
-        return places[0], (f". The report also says {street}, which is {far:.1f} km from there: confirm the place"
-                           if far > FAR_FROM_STREET_KM else "")
+        return places[0], street_note(places[0], idx, G, texts)
     if edges:
         near = [p for p in places if nearest_road(G, p["lat"], p["lon"], edges)[1] <= NEAR_STREET_KM]
         if near and one_place(near):
             return near[0], ""
     return None, f"several places on the map are called {places[0]['name']}"
+
+
+def street_note(place, idx, G, texts):
+    """A warning when the report also names a street that is far from the place, else ""."""
+    edges = [e for t in texts for s in street_names_in(idx, t)[:1] for e in idx[s]]
+    far = nearest_road(G, place["lat"], place["lon"], edges)[1] if edges else 0
+    street = next((s for t in reversed(texts) for s in street_names_in(idx, t)[:1]), "")
+    return f". The report also says {street}, which is {far:.1f} km from there: confirm the place" if far > FAR_FROM_STREET_KM else ""
 
 
 def nearest_road(G, lat, lon, edges=None):

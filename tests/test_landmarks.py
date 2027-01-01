@@ -66,7 +66,7 @@ def test_a_street_is_not_the_school_of_the_same_name(places):
 def test_the_city_name_and_one_word_names_are_not_landmarks(places):
     assert "near boulevard mohammed v" in report(places, "Boulevard Mohammed V, Marrakech")[1]
     assert report(places, "lycee Ibn Abbad Marrakech") == (None, "this place is not on the map")
-    assert report(places, "gare routiere", "Gare routière de Marrakech")[0] is None
+    assert "at Gare Routière" in report(places, "gare routiere", "Gare routière de Marrakech")[1]       # not the train station
     assert report(places, "7da Toubkal") == (None, "location not found on the map")     # clinic or restaurant?
 
 
