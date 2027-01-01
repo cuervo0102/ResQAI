@@ -146,7 +146,81 @@ def test_pipeline_is_approved_when_some_ambulances_are_cut_off():
     assert len(out["assignments"]) == 2
 
 
+def test_crashed_dispatch_agent_counts_as_fallback():
+    def crash(*args, **kw):
+        raise TimeoutError("no answer from the model")
+
+    out = _run_with_fake_dispatch(crash)
+    assert out["approved"] is True and len(out["assignments"]) == 3
+    assert out["used_fallback"] is True
+    assert out["dispatch_failures"] == 1
+    assert "TimeoutError" in out["fallback_reason"] and out["fallback_reason"] in out["report"]
+
+
+def test_crash_then_valid_llm_plan_is_not_a_fallback():
+    """Crash, rejected plan, then a good LLM plan: the final plan is the LLM's, but the crash stays counted."""
+    from simulation.baseline import baseline_dispatch
+    import graph.workflow as wf
+    calls = []
+
+    def flaky(G_, amb_, incidents, closed, **kw):
+        calls.append(1)
+        if len(calls) == 1:
+            raise TimeoutError("no answer from the model")
+        return baseline_dispatch(G_, amb_, incidents, closed), "fake agent"
+
+    real = wf.validate_plan
+    wf.validate_plan = lambda *a, **kw: ["forced error"] if len(calls) == 1 else real(*a, **kw)
+    try:
+        out = _run_with_fake_dispatch(flaky)
+    finally:
+        wf.validate_plan = real
+    assert out["approved"] is True and out["iteration"] == 2
+    assert out["used_fallback"] is False and out["fallback_reason"] == ""
+    assert out["dispatch_failures"] == 1
+
+
+def test_offline_mode_is_not_a_fallback():
+    out = _run(make_incidents(), [], make_ambulances())
+    assert out["used_fallback"] is False and out["dispatch_failures"] == 0
+
+
+def test_evaluation_counts_crashed_agents():
+    import graph.workflow as wf
+    from scripts.evaluate import run_evaluation, summarise
+
+    def crash(*args, **kw):
+        raise TimeoutError("no answer from the model")
+
+    old_d, old_c = wf.llm_dispatch, wf.critique
+    wf.llm_dispatch, wf.critique = crash, _fake_critique
+    try:
+        rows = run_evaluation(make_graph(), make_ambulances(), (31.602, -7.998), use_llm=True, magnitudes=(6.5,))
+    finally:
+        wf.llm_dispatch, wf.critique = old_d, old_c
+    _, summary = summarise(rows)
+    assert (summary["fallback_%"] == 100).all() and (summary["replan_fallback_%"] == 100).all()
+    assert summary["dispatch_failures"].sum() == 2 * len(rows)            # first plan and replan
+
+
 def test_fallback_is_approved_when_some_ambulances_are_cut_off():
+    from simulation.baseline import baseline_dispatch
+    G = make_graph()
+    closed = [road(G, nid(0, 3), nid(0, 4)), road(G, nid(1, 4), nid(0, 4)),
+              road(G, nid(3, 4), nid(4, 4)), road(G, nid(4, 3), nid(4, 4))]
+
+    def always_bad(G_, amb_, incidents, closed_, **kw):
+        plan = [dict(p) for p in baseline_dispatch(G_, amb_, incidents, closed_)]
+        plan[1]["ambulance_id"] = plan[0]["ambulance_id"]
+        return plan, "fake bad agent"
+
+    out = _run_with_fake_dispatch(always_bad, closed)
+    assert out["used_fallback"] is True
+    assert out["validation_errors"] == [] and out["approved"] is True
+    assert len(out["assignments"]) == 2
+
+
+def test_fallback_after_empty_plans_is_approved_when_some_ambulances_are_cut_off():
     def always_empty(G_, amb_, incidents, closed, feedback="", unreachable_ids=(), **kw):
         return [], "fake empty agent"
 

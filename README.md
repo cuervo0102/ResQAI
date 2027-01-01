@@ -7,8 +7,16 @@ Never use it for real emergencies. Map data (c) OpenStreetMap contributors (ODbL
 Click a fictional earthquake on a real map. LLM agents assess the incidents, dispatch ambulances with tools
 that query the real road network, and review the plan. A deterministic validator checks every hard rule, and a
 Hungarian-algorithm solver is the reference and the fallback. New events (closed road, ambulance out of
-service, free-text field reports in English, French or Arabic) trigger a replan that keeps the assignments
+service, free-text field reports in English, French, Arabic or Darija) trigger a replan that keeps the assignments
 that are still valid. Principle: the LLM proposes and explains, plain code guarantees the rules.
+
+## What the AI adds
+- **Reading:** field reports as people write them, including Darija in Arabic or Latin letters. Each event is shown next to
+  the words it came from, and next to what the keyword rules would have found in the same text. Code still checks every
+  street, hospital and ambulance against the map.
+- **Explaining:** `simulation/reasons.py` computes why each ambulance was sent (travel times, where the closer ambulances
+  went, detours). The AI explains it in French, Arabic or Darija, one call per plan and only on request. Code rejects a text with a
+  number or an id that is not in the facts, and shows the computed English sentence instead. It does not check the wording.
 
 ## Two scenarios (choose at the top of the app)
 - **Scenario 1, single earthquake:** the workflow described above.
@@ -34,9 +42,25 @@ A dispatch run takes about 3 model calls: assessment, one call that assigns ever
 Each rejected plan adds about 2. Free API plans allow only a few calls per minute.
 
 ## Run
-    python -m pytest -q                   65 tests, no API key needed
-    streamlit run ui/app.py               the app (untick "Use LLM agents" to run offline)
+    python -m pytest -q                   163 tests, no API key needed
+    streamlit run ui/app.py               the app (turn off "Use LLM agents" to run offline)
+    python -m scripts.test_language       reads and explains with the real model (7 calls)
     python -m scripts.evaluate --llm      evaluation -> results/summary.csv
+
+In `results/summary.csv`, `fallback_%` and `replan_fallback_%` count every plan that came from the solver although the
+LLM was asked, whether the agent crashed or its plans were invalid. `dispatch_failures` counts the crashes.
+
+Schools, mosques, markets and other landmarks come from OpenStreetMap, in `data/landmarks.csv`
+(`python scripts/landmarks_collect.py` refreshes it). An incident is placed at the landmark when a report names one.
+Short names such as FST are in `data/landmarks_extra.csv`: add a line there when a place is not recognised.
+Districts such as Guéliz are in `data/districts.csv`; they come last, and the app asks to confirm where exactly.
+
+Arabic place names come from the map and from `data/names_ar.csv`; add a line there when a name is not recognised.
 
 ## Layout
 data/ simulation/ multiquake/ agents/ graph/ ui/ scripts/ tests/ results/
+
+`ui/app.py` composes the page. `scenario_single.py` and `scenario_multi.py` are the two screens, `map_view.py` and
+`map_lines.py` draw the map, `components.py` holds the figures, tables and messages, `state.py` keeps widget values, and
+`theme.py`, `style.css`, `icons/` (Lucide, ISC licence), `static/` (IBM Plex Sans, OFL licence) and `.streamlit/config.toml` hold the look. These files only show
+results: every plan comes from `graph.workflow.run_pipeline`.

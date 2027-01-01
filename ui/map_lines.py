@@ -76,7 +76,7 @@ def shared_runs(k, lines, lanes):
     return runs
 
 
-def add_routes(m, lines, base=4, step=5):
+def add_routes(m, lines, base=4, step=5, casing="#ffffff"):
     """lines: [{points, color, tooltip}]. Every route has the same width; only where routes share a street
     the lower ones are widened, so all colours stay visible as stripes."""
     lines = [line for line in lines if len(line["points"]) > 1]
@@ -88,15 +88,17 @@ def add_routes(m, lines, base=4, step=5):
     # smooth_factor=0: Leaflet must not simplify lines differently, or shared streets drift apart
     common = {"smooth_factor": 0, "line_cap": "round", "line_join": "round", "opacity": 1}
     for pts, width, _ in strokes:
-        folium.PolyLine(pts, color="#ffffff", weight=width + 3, **common).add_to(m)
+        folium.PolyLine(pts, color=casing, weight=width + 3, **common).add_to(m)
     for pts, width, line in strokes:
         folium.PolyLine(pts, color=line["color"], weight=width, tooltip=line["tooltip"], **common).add_to(m)
 
 
-def add_closed_roads(m, closed_roads, label=""):
+def add_closed_roads(m, closed_roads, label="", color="red", new_edge="#d9a441"):
     for grp, pts in closed_stretches(closed_roads):
         is_new = str(grp).startswith(("event", "report"))
         tip = ("New closure" if is_new else "Closed road") + label
         common = {"smooth_factor": 0, "line_cap": "butt", "opacity": 1, "tooltip": tip}
-        folium.PolyLine(pts, color="#8b0000" if is_new else "red", weight=9 if is_new else 7, **common).add_to(m)
+        if is_new:                                         # closed after the earthquake: an extra outline
+            folium.PolyLine(pts, color=new_edge, weight=12, **common).add_to(m)
+        folium.PolyLine(pts, color=color, weight=7, **common).add_to(m)
         folium.PolyLine(pts, color="#ffffff", weight=2, **common).add_to(m)

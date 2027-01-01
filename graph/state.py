@@ -10,7 +10,9 @@ class DisasterState(TypedDict, total=False):
     validation_errors: list
     critic_feedback: dict
     approved: bool
-    used_fallback: bool
+    used_fallback: bool        # the final plan comes from the solver although the LLM was asked
+    fallback_reason: str       # why, in one sentence ("" when the LLM made the plan)
+    dispatch_failures: int     # how many times the LLM dispatch agent crashed
     iteration: int
     assessment_source: str
     metrics: dict

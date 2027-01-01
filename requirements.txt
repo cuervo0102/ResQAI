@@ -4,7 +4,7 @@ networkx
 pandas
 numpy
 scipy
-folium
+folium==1.0.0
 streamlit
 streamlit-folium
 langgraph
