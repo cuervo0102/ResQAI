@@ -1,11 +1,10 @@
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class AssessedIncident(BaseModel):
     id: str
     severity: Literal["high", "medium", "low"]
-    priority: int = Field(ge=1)
     rationale: str
 
 
