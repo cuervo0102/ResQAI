@@ -48,6 +48,8 @@ def find_district(districts, texts):
     found = [(d, *_named(d, t)) for t in texts for d in districts]
     found = [x for x in found if x[1]]
     found = [x for x in found if not any(x[1] != y[1] and re.search(rf"\b{re.escape(x[1])}\b", y[1]) for y in found)]
+    found = [x for x in found if not any(x[0] is not y[0] and re.search(rf"\b{re.escape(_norm(x[0]['name']))}\b", _norm(y[0]["name"]))
+                                         for y in found)]                 # "Massira 1" is more precise than "Massira"
     names = list(dict.fromkeys(d["name"] for d, *_ in found))
     if not found:
         return None, ""
