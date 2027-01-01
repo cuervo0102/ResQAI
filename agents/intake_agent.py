@@ -8,7 +8,8 @@ import re
 
 from simulation.resolve import (edge_name_index, resolve_road, resolve_hospital,
                                 resolve_location, street_names_in, street_of_any_type, norm_hint)
-from simulation.landmarks import find_landmark, kinds_in, load_landmarks, nearest_road
+from simulation.landmarks import STREET_WORDS, find_landmark, kinds_in, load_landmarks, nearest_road
+from simulation.districts import find_district, load_districts, without_district
 from simulation.routing import edge_coords
 from simulation.events import set_unavailable
 
@@ -123,29 +124,54 @@ def _on_map(e, hint, idx, hospitals, find):
     return latin if latin and known else street_of_any_type(idx, latin) or hint
 
 
-def _incident_place(e, G, idx, hospitals, epicenter, landmarks=None):
-    """(location, note) or (None, reason). A landmark says where exactly, so it comes before the street."""
+FAR_FROM_ROADS_KM = 0.6      # the road map stops before the western districts: no route could start from a true place
+CLINIC_WORDS = {"clinique", "clinic", "polyclinique", "hopital", "hospital", "sbitar", "hospitalier", "مصحه", "مستشفي"}
+
+
+def _at(G, place, where):
+    node, _ = nearest_road(G, place["lat"], place["lon"])
+    return {"node": node, "lat": place["lat"], "lon": place["lon"], "label": place["name"], "where": where}
+
+
+def _incident_place(e, G, idx, hospitals, epicenter, landmarks=None, districts=None):
+    """(location, note) or (None, reason). The most precise place wins: landmark, then street, then district."""
     said = [t for t in (e["location_hint"], e.get("location_latin", "")) if t]
     for t in said:                                     # "Hôpital Riad Al Mokha" is not a riad
         if any(norm_hint(n) in norm_hint(t) for n in hospitals["name"]):
             return resolve_location(G, idx, hospitals, t, epicenter), ""
     place, problem = find_landmark(load_landmarks() if landmarks is None else landmarks, idx, G, said)
     if place:
-        node, _ = nearest_road(G, place["lat"], place["lon"])
-        return {"node": node, "lat": place["lat"], "lon": place["lon"], "label": place["name"], "where": "at"}, problem
+        return _at(G, place, "at"), problem
     if problem:
         return None, problem
+    district, unclear = find_district(load_districts() if districts is None else districts, said)
+    if district and nearest_road(G, district["lat"], district["lon"])[1] > FAR_FROM_ROADS_KM:
+        district, unclear = None, f"the district {district['name']} is outside the roads of this map"
+    centre = ". This is a whole district, placed at its centre: confirm where exactly"
     unknown = any(kinds_in(t, idx) for t in said)      # a school or a mosque is named, but the map doesn't have it
     if unknown:                                        # "École Ibn Tofail" is not the hospital of that name
         streets = [s for t in said for s in street_names_in(idx, t)]
-        if not streets:
-            return None, "this place is not on the map"
-        return resolve_location(G, idx, hospitals.iloc[:0], streets[0], epicenter), \
-            ". The place itself is not on the map, so this is only its street: confirm where exactly"
+        if streets:
+            return resolve_location(G, idx, hospitals.iloc[:0], streets[0], epicenter), \
+                ". The place itself is not on the map, so this is only its street: confirm where exactly"
+        if district:
+            return _at(G, district, "in"), ". The place itself is not on the map, so this is only its district: confirm where exactly"
+        return None, unclear or "this place is not on the map"
+    # Anything in the report that is more precise than a district? "Nakhil" alone is the district, not the clinic Nakhil
+    precise = e["hospital_name"] or any(set(norm_hint(t).split()) & (STREET_WORDS | CLINIC_WORDS) or street_names_in(idx, t) for t in said)
+    if district and not precise:
+        return _at(G, district, "in"), centre
+    if unclear and not precise:
+        return None, unclear
     hint = _on_map(e, e["location_hint"] or e["hospital_name"], idx, hospitals,
                    lambda h: resolve_location(G, idx, hospitals, h))
     loc = resolve_location(G, idx, hospitals, hint, epicenter)
-    return loc, "" if loc else "location not found on the map"
+    if not loc and district:
+        streets = [s for t in said for s in [street_of_any_type(idx, without_district(district, t))] if s]
+        if streets:
+            return resolve_location(G, idx, hospitals.iloc[:0], streets[0], epicenter), ""
+        return _at(G, district, "in"), ". The place itself is not on the map, so this is only its district: confirm where exactly"
+    return loc, "" if loc else unclear or "location not found on the map"
 
 
 def _next_incident_id(incidents):
@@ -154,7 +180,7 @@ def _next_incident_id(incidents):
 
 
 def apply_events(events, G, hospitals, ambulances, closed_roads, incidents, epicenter=None, idx=None,
-                 landmarks=None):
+                 landmarks=None, districts=None):
     """Applies verified events. Returns dict: closed, ambulances, incidents, applied, unresolved."""
     idx = idx if idx is not None else edge_name_index(G)
     closed, amb, incs = list(closed_roads), ambulances.copy(), list(incidents)
@@ -225,7 +251,7 @@ def apply_events(events, G, hospitals, ambulances, closed_roads, incidents, epic
             accept(f"ambulance out of service: {target}")
 
         elif t == "new_incident":
-            loc, why = _incident_place(e, G, idx, hospitals, epicenter, landmarks)
+            loc, why = _incident_place(e, G, idx, hospitals, epicenter, landmarks, districts)
             if not loc:
                 refuse(why)
                 continue

@@ -42,7 +42,7 @@ A dispatch run takes about 3 model calls: assessment, one call that assigns ever
 Each rejected plan adds about 2. Free API plans allow only a few calls per minute.
 
 ## Run
-    python -m pytest -q                   146 tests, no API key needed
+    python -m pytest -q                   158 tests, no API key needed
     streamlit run ui/app.py               the app (turn off "Use LLM agents" to run offline)
     python -m scripts.test_language       reads and explains with the real model (7 calls)
     python -m scripts.evaluate --llm      evaluation -> results/summary.csv
@@ -53,6 +53,7 @@ LLM was asked, whether the agent crashed or its plans were invalid. `dispatch_fa
 Schools, mosques, markets and other landmarks come from OpenStreetMap, in `data/landmarks.csv`
 (`python scripts/landmarks_collect.py` refreshes it). An incident is placed at the landmark when a report names one.
 Short names such as FST are in `data/landmarks_extra.csv`: add a line there when a place is not recognised.
+Districts such as Guéliz are in `data/districts.csv`; they come last, and the app asks to confirm where exactly.
 
 Arabic place names come from the map and from `data/names_ar.csv`; add a line there when a name is not recognised.
 
