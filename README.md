@@ -42,7 +42,7 @@ A dispatch run takes about 3 model calls: assessment, one call that assigns ever
 Each rejected plan adds about 2. Free API plans allow only a few calls per minute.
 
 ## Run
-    python -m pytest -q                   158 tests, no API key needed
+    python -m pytest -q                   163 tests, no API key needed
     streamlit run ui/app.py               the app (turn off "Use LLM agents" to run offline)
     python -m scripts.test_language       reads and explains with the real model (7 calls)
     python -m scripts.evaluate --llm      evaluation -> results/summary.csv

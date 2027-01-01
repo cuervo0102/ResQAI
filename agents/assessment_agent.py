@@ -9,8 +9,6 @@ Label every incident using this rubric:
 - medium: raw_damage between 0.3 and 0.5
 - low: raw_damage < 0.3
 
-Priority: unique integers 1..N where 1 is the most urgent. Order by severity first, then by
-people_affected (more first), then by a longer nearest_ambulance_minutes (harder to reach first).
 Return exactly one entry per incident id below, each with a one-sentence rationale.
 
 Incidents:
@@ -18,15 +16,28 @@ Incidents:
 """
 
 
+LEVEL = {"high": 0, "medium": 1, "low": 2}
+
+
+def _rank(incidents, items):
+    """Adds the priority (1 = most urgent): severity first, then more people, then more damage.
+    The severity is a judgement, made by the LLM or the rules; sorting is exact, so code does it."""
+    by_id = {i["id"]: i for i in incidents}
+
+    def urgency(x):
+        i = by_id[x["id"]]
+        return LEVEL[x["severity"]], -i["people_affected"], -i["raw_damage"], x["id"]
+
+    return [{**x, "priority": p} for p, x in enumerate(sorted(items, key=urgency), 1)]
+
+
 def rule_based_assessment(incidents):
     """Deterministic fallback; also the baseline's view of the incidents."""
-    ranked = sorted(incidents, key=lambda i: (-i["raw_damage"], -i["people_affected"]))
-    out = []
-    for p, i in enumerate(ranked, 1):
-        sev = "high" if i["raw_damage"] >= 0.5 else "medium" if i["raw_damage"] >= 0.3 else "low"
-        out.append({"id": i["id"], "severity": sev, "priority": p,
-                    "rationale": "Rule-based: derived from the raw damage score and people affected."})
-    return out
+    return _rank(incidents, [{
+        "id": i["id"],
+        "severity": "high" if i["raw_damage"] >= 0.5 else "medium" if i["raw_damage"] >= 0.3 else "low",
+        "rationale": "Rule-based: derived from the raw damage score.",
+    } for i in incidents])
 
 
 def _merge(incidents, items):
@@ -71,10 +82,7 @@ def assess_incidents(incidents, G, ambulances, closed_roads, use_llm=True, max_t
             items = [x.model_dump() for x in res.incidents]
             ids = [x["id"] for x in items]
             if set(ids) == expected and len(ids) == len(expected):
-                items.sort(key=lambda x: x["priority"])
-                for p, x in enumerate(items, 1):         
-                    x["priority"] = p
-                return _merge(incidents, items), "llm"
+                return _merge(incidents, _rank(incidents, items)), "llm"
             print(f"[assessment] attempt {attempt}: wrong incident ids returned")
         except Exception as e:
             print(f"[assessment] attempt {attempt} failed: {type(e).__name__}: {e}")
