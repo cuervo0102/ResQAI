@@ -25,8 +25,16 @@ that are still valid. Principle: the LLM proposes and explains, plain code guara
     pip install -r requirements.txt       (requirements-lock.txt = exact versions we tested)
     copy .env.example .env                (set LLM_MODEL and your API key)
 
+Change model for one terminal only, without editing `.env` (PowerShell, needs `GROQ_API_KEY` in `.env`):
+
+    $env:LLM_PROVIDER="groq"; $env:LLM_MODEL="openai/gpt-oss-120b"     (or qwen/qwen3.8-27b)
+    python -m scripts.test_llm            checks the key, structured output and tool calls
+
+A dispatch run takes about 3 model calls: assessment, one call that assigns every ambulance, and the review.
+Each rejected plan adds about 2. Free API plans allow only a few calls per minute.
+
 ## Run
-    python -m pytest -q                   90 tests, no API key needed
+    python -m pytest -q                   101 tests, no API key needed
     streamlit run ui/app.py               the app (turn off "Use LLM agents" to run offline)
     python -m scripts.evaluate --llm      evaluation -> results/summary.csv
 

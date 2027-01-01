@@ -58,9 +58,9 @@ def assess_incidents(incidents, G, ambulances, closed_roads, use_llm=True, max_t
     expected = {i["id"] for i in incidents}
 
     try:
-        from llm import get_llm
+        from llm import get_structured_llm
         from simulation.schemas import Assessment
-        chain = get_llm().with_structured_output(Assessment)
+        chain = get_structured_llm(Assessment)
     except Exception as e:
         print(f"[assessment] LLM unavailable: {type(e).__name__}: {e}")
         return _merge(incidents, rule_based_assessment(incidents)), "fallback"

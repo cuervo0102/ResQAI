@@ -29,9 +29,9 @@ def critique(plan, errors, escalations, metrics, baseline_metrics, use_llm=True)
     if not use_llm:
         return template
     try:
-        from llm import get_llm
+        from llm import get_structured_llm
         from simulation.schemas import Critique
-        res = get_llm().with_structured_output(Critique).invoke(PROMPT.format(
+        res = get_structured_llm(Critique).invoke(PROMPT.format(
             errors=errors or "none", escalations=escalations or "none",
             metrics=metrics, baseline=baseline_metrics,
             plan=json.dumps(_plain(plan))))

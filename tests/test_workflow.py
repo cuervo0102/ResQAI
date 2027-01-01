@@ -218,3 +218,17 @@ def test_fallback_is_approved_when_some_ambulances_are_cut_off():
     assert out["used_fallback"] is True
     assert out["validation_errors"] == [] and out["approved"] is True
     assert len(out["assignments"]) == 2
+
+
+def test_fallback_after_empty_plans_is_approved_when_some_ambulances_are_cut_off():
+    def always_empty(G_, amb_, incidents, closed, feedback="", unreachable_ids=(), **kw):
+        return [], "fake empty agent"
+
+    G = make_graph()
+    closed = [road(G, nid(0, 3), nid(0, 4)), road(G, nid(1, 4), nid(0, 4)),
+              road(G, nid(3, 4), nid(4, 4)), road(G, nid(4, 3), nid(4, 4))]
+    out = _run_with_fake_dispatch(always_empty, closed)
+    assert out["used_fallback"] is True
+    assert len(out["assignments"]) == 2                        # the most that can be covered here
+    assert out["validation_errors"] == []
+    assert out["approved"] is True
